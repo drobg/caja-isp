@@ -6,7 +6,13 @@
   },
   "auth": {
     "type": "bearer",
-    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+    "bearer": [
+      {
+        "key": "token",
+        "value": "{{token}}",
+        "type": "string"
+      }
+    ]
   },
   "item": [
     {
@@ -15,7 +21,9 @@
         {
           "name": "Estado de la API",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "GET",
             "url": "{{baseUrl}}/api/health"
           }
@@ -74,9 +82,16 @@
             }
           ],
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
@@ -87,9 +102,16 @@
         {
           "name": "Login - contraseña incorrecta (401; al 3er intento 423 bloqueado)",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"username\": \"cajero02\",\n  \"password\": \"Incorrecta1\"\n}"
@@ -100,10 +122,20 @@
         {
           "name": "Login - campos vacíos (400)",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}"
+            },
             "url": "{{baseUrl}}/api/auth/login"
           }
         },
@@ -124,10 +156,20 @@
         {
           "name": "Olvidé mi contraseña",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
-            "body": { "mode": "raw", "raw": "{\n  \"email\": \"cajero02@cajaisp.local\"\n}" },
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cajero02@cajaisp.local\"\n}"
+            },
             "url": "{{baseUrl}}/api/auth/forgot-password",
             "description": "Revise el correo en Mailpit (http://localhost:8025) y copie el token del enlace en la variable resetToken."
           }
@@ -135,14 +177,332 @@
         {
           "name": "Restablecer contraseña",
           "request": {
-            "auth": { "type": "noauth" },
+            "auth": {
+              "type": "noauth"
+            },
             "method": "POST",
-            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
             "body": {
               "mode": "raw",
               "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"Nueva1234\",\n  \"confirmPassword\": \"Nueva1234\"\n}"
             },
             "url": "{{baseUrl}}/api/auth/reset-password"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Users",
+      "description": "ADMIN y GESTOR. Editar/estado/aprobar/eliminar/carga masiva: solo ADMIN. GESTOR crea usuarios en estado PEN. Códigos: 201 creado, 400 validación, 403 rol sin permiso, 404 no existe (o es ADMIN), 409 username/correo/identificación duplicados.",
+      "item": [
+        {
+          "name": "Listar usuarios (paginado)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users?page=1&pageSize=10&search=&status=&role="
+          }
+        },
+        {
+          "name": "Pendientes de aprobación",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/pending",
+            "description": "ADMIN: todos los PEN. GESTOR: los PEN que él creó."
+          }
+        },
+        {
+          "name": "Obtener usuario",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}"
+          }
+        },
+        {
+          "name": "Crear usuario (CAJERO)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero{{$randomInt}}\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Ana María\",\n  \"lastnames\": \"Pérez López\",\n  \"email\": \"ana{{$randomInt}}@cajaisp.local\",\n  \"identification\": \"09{{$randomInt}}{{$randomInt}}00\",\n  \"role\": \"CAJERO\"\n}"
+            },
+            "description": "Con token de ADMIN queda ACT; con token de GESTOR queda PEN. La identificación generada puede no tener 10-13 dígitos: ajústela si responde 400."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creado', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set('createdUserId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Crear usuario - username duplicado (409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero01\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Repetido\",\n  \"lastnames\": \"Usuario\",\n  \"email\": \"repetido@cajaisp.local\",\n  \"identification\": \"0999999999\",\n  \"role\": \"CAJERO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Crear usuario - datos inválidos (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"abc\",\n  \"password\": \"corta\",\n  \"names\": \"\",\n  \"lastnames\": \"\",\n  \"email\": \"no-es-correo\",\n  \"identification\": \"12AB\",\n  \"role\": \"ADMIN\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar usuario (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": \"Ana María\",\n  \"lastnames\": \"Pérez Actualizado\",\n  \"email\": \"ana.actualizada@cajaisp.local\",\n  \"identification\": \"0911111111\",\n  \"role\": \"CAJERO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado (ADMIN)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"INA\"\n}"
+            },
+            "description": "ACT, INA o BLO. Al desactivar/bloquear se libera su caja."
+          }
+        },
+        {
+          "name": "Aprobar usuario pendiente (ADMIN)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}/approve",
+            "description": "Solo para usuarios PEN (creados por un GESTOR)."
+          }
+        },
+        {
+          "name": "Eliminar usuario - lógico (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}"
+          }
+        },
+        {
+          "name": "Carga masiva .csv/.xlsx (ADMIN)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/bulk",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "description": "Seleccione un archivo .xlsx o .csv con columnas: username,password,names,lastnames,email,identification,role. Responde {total, inserted, errors:[{row, message}]}."
+          }
+        },
+        {
+          "name": "Plantilla CSV de carga masiva (ADMIN)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/bulk/template"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cashes",
+      "description": "ADMIN administra cajas; ADMIN/GESTOR asignan cajeros (máx. 2 → 409); el CAJERO asignado abre/cierra (409 si otro la opera). Abrir y cerrar devuelven un token nuevo (con/sin cash_id) que se guarda automáticamente.",
+      "item": [
+        {
+          "name": "Listar cajas",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cashes",
+            "description": "CAJERO: solo sus cajas asignadas."
+          }
+        },
+        {
+          "name": "Obtener caja",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}"
+          }
+        },
+        {
+          "name": "Crear caja (ADMIN)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Caja {{$randomInt}}\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Creada', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set('cashId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Actualizar caja (ADMIN)",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"Caja renombrada\",\n  \"active\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Asignar cajero (ADMIN/GESTOR)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"userId\": {{cashierUserId}}\n}"
+            },
+            "description": "409 si la caja ya tiene 2 cajeros."
+          }
+        },
+        {
+          "name": "Desasignar cajero (ADMIN/GESTOR)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/users/{{cashierUserId}}"
+          }
+        },
+        {
+          "name": "Abrir caja (CAJERO)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/open",
+            "description": "Inicie sesión como cajero01/cajero02. 403 si la caja existe pero no la tiene asignada; 404 si no existe; 409 si otro cajero la tiene abierta."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cerrar caja (CAJERO)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/close"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cierre forzado (ADMIN/GESTOR)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/force-close"
+          }
+        },
+        {
+          "name": "Eliminar caja - lógico (ADMIN)",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}",
+            "description": "409 si está abierta o tiene turnos pendientes."
           }
         }
       ]

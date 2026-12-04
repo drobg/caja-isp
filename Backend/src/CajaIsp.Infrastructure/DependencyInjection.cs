@@ -1,8 +1,10 @@
 using CajaIsp.Application.Auth;
+using CajaIsp.Application.Common.Import;
 using CajaIsp.Application.Common.Security;
 using CajaIsp.Domain.Common;
 using CajaIsp.Domain.Repositories;
 using CajaIsp.Infrastructure.Email;
+using CajaIsp.Infrastructure.Import;
 using CajaIsp.Infrastructure.Repositories;
 using CajaIsp.Infrastructure.Security;
 using CajaIsp.Infrastructure.Persistence;
@@ -50,6 +52,10 @@ public static class DependencyInjection
         services.AddScoped<IUserRepository, UserRepository>();
         services.AddScoped<ICashSessionRepository, CashSessionRepository>();
         services.AddScoped<IMenuRepository, MenuRepository>();
+        services.AddScoped<ICashRepository, CashRepository>();
+
+        // Carga masiva (.xlsx / .csv).
+        services.AddSingleton<ITabularFileReader, TabularFileReader>();
 
         services.AddScoped<AuditSaveChangesInterceptor>();
 

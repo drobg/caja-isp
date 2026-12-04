@@ -4,9 +4,9 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 (OBL) = obligatorio según el enunciado.
 
 ## Contexto de negocio
-- [ ] Cada caja: máximo 2 usuarios asignados; no pueden operar la caja al mismo tiempo
+- [x] Cada caja: máximo 2 usuarios asignados; no pueden operar la caja al mismo tiempo
 - [ ] Roles: administradores, gestores, cajeros, clientes
-- [ ] Admin crea gestores y cajeros
+- [x] Admin crea gestores y cajeros
 - [ ] Gestor asigna cajeros a cajas y asigna turnos por caja
 - [ ] Cajero maneja turnos y registra clientes; si el cliente existe se busca por identificación
 - [ ] Procesos de cajero: contratar servicio (datos personales + servicio + forma de pago), pagos, cambio de servicio, cambio de forma de pago, cancelación de contrato
@@ -15,12 +15,12 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 
 ## Backend — API REST
 ### 1. CRUD usuarios
-- [ ] Admin crea cajeros y gestores
-- [ ] Gestor crea cajeros y gestores, pero un admin debe aprobarlos
-- [ ] Username 8–20 caracteres
-- [ ] Username con letras y al menos un número, sin caracteres especiales
-- [ ] Username no duplicado
-- [ ] Password: ≥1 número, ≥1 mayúscula, 8–30 caracteres
+- [x] Admin crea cajeros y gestores
+- [x] Gestor crea cajeros y gestores, pero un admin debe aprobarlos
+- [x] Username 8–20 caracteres
+- [x] Username con letras y al menos un número, sin caracteres especiales
+- [x] Username no duplicado
+- [x] Password: ≥1 número, ≥1 mayúscula, 8–30 caracteres
 - [x] Password, identificación y correo de usuarios **encriptados en BD**
 ### 2. CRUD clientes
 - [ ] Identificación 10–13, solo números
@@ -36,7 +36,7 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [ ] Cambio de forma de pago
 ### Notas técnicas
 - [x] DDD u Onion
-- [ ] Eliminaciones lógicas
+- [x] Eliminaciones lógicas
 - [x] Swagger
 - [x] Entity Framework o Dapper
 - [x] (OBL) JWT con claims encriptadas
@@ -68,7 +68,7 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 
 ## Entrega
 - [ ] (OBL) Backend y frontend dockerizados y comunicados
-- [ ] (OBL) Serilog para creación, actualización y eliminación
+- [x] (OBL) Serilog para creación, actualización y eliminación
 - [x] (OBL) Serilog para errores, alertas e inicios de sesión
 - [x] Carpeta con skills y prompts usados (`AI/`)
 - [ ] Repositorio con carpetas `Backend` y `Frontend`

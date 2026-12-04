@@ -1,5 +1,7 @@
 using CajaIsp.Application.Auth;
+using CajaIsp.Application.Cashes;
 using CajaIsp.Application.Menus;
+using CajaIsp.Application.Users;
 using FluentValidation;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +23,9 @@ public static class DependencyInjection
 
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IMenuService, MenuService>();
+        services.AddScoped<IUserService, UserService>();
+        services.AddScoped<IUserBulkService, UserBulkService>();
+        services.AddScoped<ICashService, CashService>();
         return services;
     }
 }

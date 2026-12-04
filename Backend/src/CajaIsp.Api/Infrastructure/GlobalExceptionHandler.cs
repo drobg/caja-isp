@@ -76,6 +76,11 @@ public sealed class GlobalExceptionHandler(
                 problem = new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Title = "Servicio no disponible", Detail = unavailable.Message };
                 break;
 
+            case ForbiddenException forbidden:
+                // El motivo ya se registró en el servicio cuando es relevante (p. ej. abrir caja no asignada).
+                problem = new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Acceso denegado", Detail = forbidden.Message };
+                break;
+
             case UnauthorizedAccessException unauthorized:
                 logger.LogWarning("Acceso denegado en {Ruta}: {Mensaje}", path, unauthorized.Message);
                 problem = new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Acceso denegado", Detail = unauthorized.Message };

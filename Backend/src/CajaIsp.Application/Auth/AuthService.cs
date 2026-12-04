@@ -18,6 +18,9 @@ public interface IAuthService
     Task<LoginResponse> LoginAsync(LoginRequest request, CancellationToken ct = default);
     Task<MeResponse> GetMeAsync(int userId, CancellationToken ct = default);
     Task LogoutAsync(int userId, CancellationToken ct = default);
+
+    /// <summary>Emite un token nuevo para el usuario (p. ej. tras abrir/cerrar caja, porque cambia cash_id).</summary>
+    Task<LoginResponse> IssueTokenAsync(int userId, CancellationToken ct = default);
     Task<MessageResponse> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken ct = default);
     Task<MessageResponse> ResetPasswordAsync(ResetPasswordRequest request, CancellationToken ct = default);
 }
@@ -101,11 +104,20 @@ public sealed class AuthService(
         user.RegisterSuccessfulLogin(Now);
         await unitOfWork.SaveChangesAsync(ct);
 
-        var session = await cashSessions.GetOpenByUserAsync(user.Id, ct);
-        var roleName = user.Role!.Name;
-        var (token, expiresAt) = tokenGenerator.Generate(user, roleName, session?.CashId);
+        logger.LogInformation("Inicio de sesión exitoso: {Username} (Id={UserId}, rol {Rol})", user.Username, user.Id, user.Role!.Name);
+        return await BuildLoginResponseAsync(user, ct);
+    }
 
-        logger.LogInformation("Inicio de sesión exitoso: {Username} (Id={UserId}, rol {Rol})", user.Username, user.Id, roleName);
+    public async Task<LoginResponse> IssueTokenAsync(int userId, CancellationToken ct = default)
+    {
+        var user = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("Usuario", userId);
+        return await BuildLoginResponseAsync(user, ct);
+    }
+
+    private async Task<LoginResponse> BuildLoginResponseAsync(User user, CancellationToken ct)
+    {
+        var session = await cashSessions.GetOpenByUserAsync(user.Id, ct);
+        var (token, expiresAt) = tokenGenerator.Generate(user, user.Role!.Name, session?.CashId);
         return new LoginResponse(token, "Bearer", expiresAt, ToMe(user, session));
     }
 
@@ -120,8 +132,14 @@ public sealed class AuthService(
     {
         var user = await users.GetByIdAsync(userId, ct) ?? throw new NotFoundException("Usuario", userId);
         user.Logout();
+
+        // Al cerrar sesión se libera la caja: si no, quedaría bloqueada para el otro cajero asignado.
+        var cashSession = await cashSessions.GetOpenByUserAsync(userId, ct);
+        cashSession?.Close(Now);
+
         await unitOfWork.SaveChangesAsync(ct);
-        logger.LogInformation("Cierre de sesión: {Username} (Id={UserId})", user.Username, user.Id);
+        logger.LogInformation("Cierre de sesión: {Username} (Id={UserId}){Caja}", user.Username, user.Id,
+            cashSession is null ? string.Empty : $"; caja Id={cashSession.CashId} liberada");
     }
 
     public async Task<MessageResponse> ForgotPasswordAsync(ForgotPasswordRequest request, CancellationToken ct = default)

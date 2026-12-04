@@ -7,7 +7,7 @@ Registro que el agente actualiza al final de cada fase (skill `checkpoint`). La 
 |------|--------|--------|-------|--------------------------|
 | 01 Dominio y base de datos | hecho | 90864dd | Solución DDD, dominio, EF Core 10 + migración InitialCreate (catálogos, menús, servicios, cajas), 3 SPs/función, Serilog, Swagger, ProblemDetails, `/api/health`. Se adelantó de la fase 02 el cifrado y el seed de usuarios | Build fallaba por un using faltante (01b). Faltaban el cifrado y el seed de usuarios (01c). Verificado en BD: 21 tablas, migración aplicada, `sp_generate_turn_code` → AC0001, AC0002, PS0001 (en transacción con rollback), `fn_turns_attended_today` y `sp_dashboard_indicators` responden, 4 usuarios con correo/identificación cifrados y password BCrypt, claves fuera del código, SQL sin duplicar en la migración, sin secretos en el commit. Pendiente: `admin01` no cumple el mínimo de 8 caracteres; se renombra en la fase 02. |
 | 02 Seguridad y autenticación | hecho | bbd925e | JWE (HS512 + A256KW/A256CBC-HS512), login con bloqueo al 3er intento (423), `/me`, logout, recuperar contraseña vía Mailpit, `GET /api/menu` por rol, códigos HTTP revisados, Swagger con Bearer, Postman Auth/Menu. Seed renombrado a `admin001` | `admin01` no cumplía el mínimo de 8 caracteres; renombrado a `admin001` y sin excepción en el seed (02). Faltaba el menú y los códigos HTTP de bloqueado/pendiente/inactivo eran 401; los logins fallidos dejaban stack trace (02b). Verificado con la API: token JWE de 5 partes (A256KW + A256CBC-HS512), `/me` con datos descifrados, bloqueo al 3er intento, correo de recuperación en Mailpit y reset que desbloquea, menú distinto para admin/gestor/cajero, códigos 401/400/423/403 correctos, logs WRN sin stack trace, Swagger con Bearer. |
-| 03 Usuarios y cajas | pendiente | | | |
+| 03 Usuarios y cajas | hecho | | CRUD de usuarios GESTOR/CAJERO (ADMIN crea ACT, GESTOR crea PEN y ADMIN aprueba), búsqueda paginada, pendientes, cambio de estado, eliminación lógica, carga masiva .xlsx/.csv con resumen por fila; CRUD de cajas, asignación de cajeros (máx. 2), abrir/cerrar caja con bloqueo (409) y token nuevo, cierre forzado; Postman Users/Cashes; tests de lector de archivos y carga masiva. Incluye corrección CS8602 de MenuRepository (02c) | |
 | 04 Clientes, turnos y contratos | pendiente | | | |
 | 05 Indicadores, Postman y README backend | pendiente | | | |
 | 06 Frontend base | pendiente | | | |
@@ -63,9 +63,20 @@ Registro que el agente actualiza al final de cada fase (skill `checkpoint`). La 
   - Solo se permite para usuarios `ACT`/`BLO`.
 - **Menú**: `GET /api/menu` usa el rol del token y devuelve un árbol (`children` por `parent_id`). Un submenú asignado sin su padre se muestra como raíz.
 - **Mailpit** se agregó a docker-compose (fijado en `v1.33.1`) para probar la recuperación en desarrollo.
+- **Fase 03 – usuarios**:
+  - Por API solo se gestionan GESTOR y CAJERO; un ADMIN como destino responde 404 (evita que un admin se bloquee o elimine a sí mismo).
+  - La búsqueda por correo o identificación es exacta (por hash), porque están cifrados; username, nombres y apellidos admiten búsqueda parcial.
+  - Desactivar, bloquear o eliminar un usuario cierra su sesión de caja; eliminarlo también da de baja sus asignaciones.
+  - Cambiar de rol a un cajero con caja abierta o asignaciones responde 409.
+- **Fase 03 – carga masiva**: máx. 500 filas y 5 MB; CSV con `,` o `;` (Excel en español). Cada fila pasa por el mismo validador que el alta individual y se detectan duplicados dentro del archivo y contra la BD. Los hashes BCrypt se calculan en paralelo. Archivo ilegible → 400. Swashbuckle exige envolver el `IFormFile` en una clase `[FromForm]` (03b).
+- **Fase 03 – cajas**:
+  - Abrir y cerrar caja emiten un token nuevo (con/sin `cash_id`).
+  - El logout también cierra la caja abierta, para no dejarla bloqueada al otro cajero asignado.
+  - ADMIN/GESTOR tienen `force-close` para liberar una caja abandonada (se registra como Warning).
+  - Desactivar o eliminar una caja exige que no esté abierta ni tenga turnos pendientes (409).
+  - Un cajero que abre o consulta una caja que existe pero no tiene asignada recibe **403 "No está asignado a esta caja."**, no 404 (03c: el 404 ocultaba la razón real).
 
 ## Pendientes / deuda conocida
 - `dotnet test` y el smoke test no los ejecuta el agente (los corre el desarrollador).
-- Eliminaciones lógicas y Serilog de creación/actualización/eliminación están implementados (interceptor), pero se marcarán al verificarlos con los CRUD de la fase 03.
-- Postman solo tiene Health, Auth y Menu; los CRUD se agregan por fase y se completa en la fase 05.
+- Postman tiene Health, Auth, Menu, Users y Cashes; los CRUD restantes se agregan por fase y se completa en la fase 05.
 - docker-compose tiene `sqlserver` y `mailpit`; `api` y `frontend` van en la fase 08.
