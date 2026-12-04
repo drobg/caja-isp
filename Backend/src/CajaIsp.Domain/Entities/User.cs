@@ -84,17 +84,15 @@ public class User : AuditableEntity
     }
 
     /// <summary>
-    /// Usuario semilla del sistema (admin01, gestor01, cajero01, cajero02), activo y sin aprobador.
-    /// Única excepción a la regla de longitud del username: <c>admin01</c> tiene 7 caracteres y es
-    /// un nombre fijado por la especificación del seed. Las demás reglas se validan igual.
+    /// Usuario semilla del sistema (admin001, gestor01, cajero01, cajero02), activo y sin aprobador.
+    /// Permite cualquier rol (incluido ADMIN) pero aplica las mismas reglas de username que la app.
     /// </summary>
     public static User CreateSeed(
         string username, string names, string lastnames,
         string email, string emailHash, string identification, string identificationHash,
         string passwordHash, int roleId, DateTime now)
     {
-        if (string.IsNullOrWhiteSpace(username) || username.Length > DomainRules.UsernameMax)
-            throw new DomainException(DomainRules.Messages.UsernameLength);
+        if (!DomainRules.IsValidUsernameLength(username)) throw new DomainException(DomainRules.Messages.UsernameLength);
         if (!DomainRules.IsValidUsernameFormat(username)) throw new DomainException(DomainRules.Messages.UsernameFormat);
         if (!DomainRules.IsValidEmail(email)) throw new DomainException(DomainRules.Messages.EmailFormat);
         if (!DomainRules.IsValidIdentification(identification)) throw new DomainException(DomainRules.Messages.IdentificationFormat);
@@ -180,6 +178,19 @@ public class User : AuditableEntity
         PasswordHash = passwordHash;
         ResetTokenHash = null;
         ResetTokenExpires = null;
+    }
+
+    /// <summary>
+    /// Restablece la contraseña con un token de recuperación válido. El usuario demostró ser dueño del
+    /// correo, por lo que se reinician los intentos fallidos y, si estaba bloqueado por intentos, se reactiva.
+    /// No reactiva usuarios inactivos ni pendientes (eso lo decide un administrador).
+    /// </summary>
+    public void ResetPassword(string passwordHash)
+    {
+        ChangePassword(passwordHash);
+        FailedAttempts = 0;
+        if (StatusId == UserStatuses.Blocked) StatusId = UserStatuses.Active;
+        IsSessionActive = false;
     }
 
     public void SetResetToken(string tokenHash, DateTime expires)

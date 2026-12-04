@@ -6,7 +6,7 @@ Registro que el agente actualiza al final de cada fase (skill `checkpoint`). La 
 | Fase | Estado | Commit | Notas | Revisión (desarrollador) |
 |------|--------|--------|-------|--------------------------|
 | 01 Dominio y base de datos | hecho | 90864dd | Solución DDD, dominio, EF Core 10 + migración InitialCreate (catálogos, menús, servicios, cajas), 3 SPs/función, Serilog, Swagger, ProblemDetails, `/api/health`. Se adelantó de la fase 02 el cifrado y el seed de usuarios | Build fallaba por un using faltante (01b). Faltaban el cifrado y el seed de usuarios (01c). Verificado en BD: 21 tablas, migración aplicada, `sp_generate_turn_code` → AC0001, AC0002, PS0001 (en transacción con rollback), `fn_turns_attended_today` y `sp_dashboard_indicators` responden, 4 usuarios con correo/identificación cifrados y password BCrypt, claves fuera del código, SQL sin duplicar en la migración, sin secretos en el commit. Pendiente: `admin01` no cumple el mínimo de 8 caracteres; se renombra en la fase 02. |
-| 02 Seguridad y autenticación | parcial | | Ya hechos (en fase 01): AES-GCM + HMAC + BCrypt con claves desde configuración y seed de usuarios. Falta: JWT/JWE, login, bloqueo, `/me`, recuperar contraseña | |
+| 02 Seguridad y autenticación | hecho | | JWE (HS512 + A256KW/A256CBC-HS512), login con bloqueo al 3er intento (423), `/me`, logout, recuperar contraseña vía Mailpit, `GET /api/menu` por rol, códigos HTTP revisados, Swagger con Bearer, Postman Auth/Menu. Seed renombrado a `admin001` | |
 | 03 Usuarios y cajas | pendiente | | | |
 | 04 Clientes, turnos y contratos | pendiente | | | |
 | 05 Indicadores, Postman y README backend | pendiente | | | |
@@ -35,9 +35,37 @@ Registro que el agente actualiza al final de cada fase (skill `checkpoint`). La 
   - Las claves se leen de `Encryption:Key`/`Encryption:HmacKey` y se validan al arrancar.
 - **Claves de desarrollo**: están en `appsettings.Development.json` y `.env.example`, marcadas como solo desarrollo. En otros entornos van por variables de entorno.
 - **Seed de usuarios**: se crean al arrancar (`UserSeeder`, idempotente), no en la migración, porque necesitan las claves de cifrado y BCrypt. La contraseña viene de `Seed:DefaultPassword`. cajero01 queda asignado a Caja 1 y cajero02 a Caja 2.
-- **`admin01`** tiene 7 caracteres y no cumple la regla de 8–20. Se mantiene el nombre pedido usando `User.CreateSeed`, que omite solo la regla de longitud. Los usuarios creados desde la app sí la cumplen.
+- **Usuario administrador semilla**:
+  - Fase 01: `admin01` tenía 7 caracteres y se aceptó con una excepción a la regla de longitud en `User.CreateSeed`.
+  - Fase 02: se renombró a **`admin001`** (correo `admin001@cajaisp.local`) y se quitó la excepción. Todos los usuarios, también los semilla, cumplen la regla de 8–20 caracteres.
+- **JWT**: JWE firmado con HS512 y cifrado (A256KW + A256CBC-HS512).
+  - Claims: `sub`, `username`, `role`, `jti` y `cash_id`. `cash_id` solo va si el cajero tiene una sesión de caja abierta; al abrir o cerrar caja (fase 03) se debe emitir un token nuevo.
+  - Claves en `Jwt:SigningKey` (≥64 bytes) y `Jwt:EncryptionKey` (32 bytes), validadas al arrancar.
+  - El front no puede leer el JWE, por eso el login devuelve también los datos del usuario y existe `GET /api/auth/me`.
+- **Sesión validada en cada request**: `OnTokenValidated` consulta en BD que el usuario siga `ACT` y con `is_session_active`. Así el logout, el bloqueo y la inactivación invalidan el token de inmediato, al costo de una consulta liviana por request.
+- **Autorización por defecto**: política fallback que exige usuario autenticado. Solo login, forgot/reset password y health llevan `[AllowAnonymous]`.
+- **Códigos HTTP del login**:
+  - 400: campos vacíos.
+  - 401: usuario o contraseña incorrectos.
+  - 403: contraseña correcta pero usuario `PEN` o `INA`. Se responde después de validar la clave para no revelar el estado de la cuenta.
+  - 423: usuario `BLO`. Se responde antes de validar la clave para que no se puedan seguir probando contraseñas; también al 3er intento fallido.
+  - Los intentos fallidos solo cuentan para cuentas activas.
+- **Otros códigos HTTP**:
+  - Todo 401 lleva `WWW-Authenticate: Bearer`.
+  - 404/405 de rutas responden con ProblemDetails.
+  - El 400 automático de model binding sale en español.
+  - SMTP caído responde 503.
+- **Logs de errores**: el request logging de Serilog va por fuera de `UseExceptionHandler`, así registra el estado final (401, 423...) y no la excepción en tránsito. El log propio de `ExceptionHandlerMiddleware` se silencia y `GlobalExceptionHandler` es el único que registra excepciones: Warning sin stack trace para negocio, validación y autenticación; Error solo para fallos inesperados.
+- **Recuperar contraseña**:
+  - Responde igual exista o no el correo, para no enumerar cuentas.
+  - Token aleatorio de 32 bytes; en BD se guarda solo su hash HMAC. Vence en 30 min y es de un solo uso.
+  - El reset **desbloquea** a un usuario `BLO`, porque demostró ser dueño del correo. No reactiva `INA` ni `PEN`.
+  - Solo se permite para usuarios `ACT`/`BLO`.
+- **Menú**: `GET /api/menu` usa el rol del token y devuelve un árbol (`children` por `parent_id`). Un submenú asignado sin su padre se muestra como raíz.
+- **Mailpit** se agregó a docker-compose (fijado en `v1.33.1`) para probar la recuperación en desarrollo.
 
 ## Pendientes / deuda conocida
-- Verificación en BD a cargo del desarrollador: tablas, datos semilla, `sp_generate_turn_code` (AC0001, AC0002...), `fn_turns_attended_today`, `sp_dashboard_indicators`, usuarios semilla con correo/identificación cifrados y `GET /api/health`. Por eso no se marcaron en el checklist: eliminaciones lógicas, Swagger, cifrado en BD, SP, Serilog.
-- `dotnet test` y el smoke test no los ejecutó el agente (los corre el desarrollador).
-- docker-compose solo tiene `sqlserver`; `api`, `frontend` y `mailpit` van en la fase 08.
+- `dotnet test` y el smoke test no los ejecuta el agente (los corre el desarrollador).
+- Eliminaciones lógicas y Serilog de creación/actualización/eliminación están implementados (interceptor), pero se marcarán al verificarlos con los CRUD de la fase 03.
+- Postman solo tiene Health, Auth y Menu; los CRUD se agregan por fase y se completa en la fase 05.
+- docker-compose tiene `sqlserver` y `mailpit`; `api` y `frontend` van en la fase 08.

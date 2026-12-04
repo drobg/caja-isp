@@ -1,4 +1,5 @@
 using CajaIsp.Infrastructure.Persistence;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 
 namespace CajaIsp.Api.Controllers;
@@ -6,6 +7,7 @@ namespace CajaIsp.Api.Controllers;
 /// <summary>Estado de la API y de la conexión a la base de datos (usado por Docker y para smoke tests).</summary>
 [ApiController]
 [Route("api/health")]
+[AllowAnonymous]
 public class HealthController(CajaIspDbContext db) : ControllerBase
 {
     [HttpGet]

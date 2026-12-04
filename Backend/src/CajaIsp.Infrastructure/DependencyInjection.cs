@@ -1,5 +1,9 @@
+using CajaIsp.Application.Auth;
 using CajaIsp.Application.Common.Security;
 using CajaIsp.Domain.Common;
+using CajaIsp.Domain.Repositories;
+using CajaIsp.Infrastructure.Email;
+using CajaIsp.Infrastructure.Repositories;
 using CajaIsp.Infrastructure.Security;
 using CajaIsp.Infrastructure.Persistence;
 using CajaIsp.Infrastructure.Persistence.Interceptors;
@@ -30,6 +34,23 @@ public static class DependencyInjection
         services.AddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
         services.AddSingleton<ISensitiveDataHasher, HmacSensitiveDataHasher>();
         services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+
+        // JWT firmado + cifrado (JWE).
+        services.AddOptions<JwtOptions>()
+            .Bind(configuration.GetSection(JwtOptions.SectionName))
+            .Validate(o => o.IsValid(out _), "Configuración Jwt inválida: revise SigningKey (≥64 bytes base64), EncryptionKey (32 bytes base64), Issuer, Audience y ExpirationMinutes.")
+            .ValidateOnStart();
+        services.AddSingleton<IJwtTokenGenerator, JwtTokenGenerator>();
+
+        // Correo (Mailpit en desarrollo).
+        services.AddOptions<SmtpOptions>().Bind(configuration.GetSection(SmtpOptions.SectionName));
+        services.AddScoped<IEmailSender, SmtpEmailSender>();
+
+        // Repositorios.
+        services.AddScoped<IUserRepository, UserRepository>();
+        services.AddScoped<ICashSessionRepository, CashSessionRepository>();
+        services.AddScoped<IMenuRepository, MenuRepository>();
+
         services.AddScoped<AuditSaveChangesInterceptor>();
 
         services.AddDbContext<CajaIspDbContext>((sp, options) =>

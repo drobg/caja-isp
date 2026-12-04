@@ -1,3 +1,4 @@
+using CajaIsp.Application.Common;
 using CajaIsp.Domain.Common;
 using FluentValidation;
 using Microsoft.AspNetCore.Diagnostics;
@@ -8,8 +9,10 @@ using Microsoft.EntityFrameworkCore;
 namespace CajaIsp.Api.Infrastructure;
 
 /// <summary>
-/// Middleware global de errores: traduce excepciones a <see cref="ProblemDetails"/> y las registra en Serilog
-/// (Warning para reglas de negocio/validación, Error para fallos inesperados).
+/// Middleware global de errores: traduce excepciones a <see cref="ProblemDetails"/> y las registra en Serilog.
+/// Es el ÚNICO punto que registra excepciones: Warning sin stack trace para negocio/validación (las de
+/// autenticación ya las registra AuthService como Warning) y Error con stack trace solo para fallos inesperados.
+/// El log propio de ExceptionHandlerMiddleware se silencia en appsettings para no duplicar.
 /// </summary>
 public sealed class GlobalExceptionHandler(
     IProblemDetailsService problemDetailsService,
@@ -49,6 +52,28 @@ public sealed class GlobalExceptionHandler(
             case NotFoundException notFound:
                 logger.LogWarning("Recurso no encontrado en {Ruta}: {Mensaje}", path, notFound.Message);
                 problem = new ProblemDetails { Status = StatusCodes.Status404NotFound, Title = "No encontrado", Detail = notFound.Message };
+                break;
+
+            case AccountLockedException locked:
+                // Ya registrado como warning en AuthService.
+                problem = new ProblemDetails { Status = StatusCodes.Status423Locked, Title = "Usuario bloqueado", Detail = locked.Message };
+                break;
+
+            case AccountNotAllowedException notAllowed:
+                // Credenciales correctas pero cuenta pendiente/inactiva. Ya registrado en AuthService.
+                problem = new ProblemDetails { Status = StatusCodes.Status403Forbidden, Title = "Acceso denegado", Detail = notAllowed.Message };
+                break;
+
+            case AuthenticationFailedException authFailed:
+                // El detalle ya se registró en el servicio; aquí solo la respuesta.
+                // RFC 9110: toda respuesta 401 debe indicar el esquema de autenticación.
+                context.Response.Headers.WWWAuthenticate = "Bearer";
+                problem = new ProblemDetails { Status = StatusCodes.Status401Unauthorized, Title = "No autenticado", Detail = authFailed.Message };
+                break;
+
+            case ExternalServiceUnavailableException unavailable:
+                logger.LogError("Servicio externo no disponible en {Ruta}: {Mensaje}", path, unavailable.InnerException?.Message ?? unavailable.Message);
+                problem = new ProblemDetails { Status = StatusCodes.Status503ServiceUnavailable, Title = "Servicio no disponible", Detail = unavailable.Message };
                 break;
 
             case UnauthorizedAccessException unauthorized:

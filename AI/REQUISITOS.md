@@ -21,7 +21,7 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [ ] Username con letras y al menos un número, sin caracteres especiales
 - [ ] Username no duplicado
 - [ ] Password: ≥1 número, ≥1 mayúscula, 8–30 caracteres
-- [ ] Password, identificación y correo de usuarios **encriptados en BD**
+- [x] Password, identificación y correo de usuarios **encriptados en BD**
 ### 2. CRUD clientes
 - [ ] Identificación 10–13, solo números
 - [ ] Dirección 20–100
@@ -37,10 +37,10 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 ### Notas técnicas
 - [x] DDD u Onion
 - [ ] Eliminaciones lógicas
-- [ ] Swagger
+- [x] Swagger
 - [x] Entity Framework o Dapper
-- [ ] (OBL) JWT con claims encriptadas
-- [ ] (OBL) Al menos 1 stored procedure o función
+- [x] (OBL) JWT con claims encriptadas
+- [x] (OBL) Al menos 1 stored procedure o función
 
 ## Frontend
 - [ ] Login: recuperar contraseña
@@ -69,10 +69,10 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 ## Entrega
 - [ ] (OBL) Backend y frontend dockerizados y comunicados
 - [ ] (OBL) Serilog para creación, actualización y eliminación
-- [ ] (OBL) Serilog para errores, alertas e inicios de sesión
-- [ ] Carpeta con skills y prompts usados (`AI/`)
+- [x] (OBL) Serilog para errores, alertas e inicios de sesión
+- [x] Carpeta con skills y prompts usados (`AI/`)
 - [ ] Repositorio con carpetas `Backend` y `Frontend`
 - [ ] (OBL) README.md de cada proyecto
-- [ ] Script de stored procedures/funciones (`Backend/Database/`)
+- [x] Script de stored procedures/funciones (`Backend/Database/`)
 - [ ] Colección Postman con CRUD de cada tabla + registro de usuarios + login
 - [ ] Primer commit al iniciar y último commit al terminar

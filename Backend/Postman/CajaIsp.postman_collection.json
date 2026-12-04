@@ -1,0 +1,151 @@
+{
+  "info": {
+    "name": "Caja ISP API",
+    "description": "Colección de la API de gestión de caja ISP. Ejecute primero Auth > Login: guarda el token (JWE) en la variable {{token}} del environment.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "auth": {
+    "type": "bearer",
+    "bearer": [{ "key": "token", "value": "{{token}}", "type": "string" }]
+  },
+  "item": [
+    {
+      "name": "Health",
+      "item": [
+        {
+          "name": "Estado de la API",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Menu",
+      "item": [
+        {
+          "name": "Menú del rol del usuario autenticado",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Menú obtenido', () => pm.response.to.have.status(200));",
+                  "pm.test('Es una lista con rutas', () => {",
+                  "  const items = pm.response.json();",
+                  "  pm.expect(items).to.be.an('array').that.is.not.empty;",
+                  "  pm.expect(items[0]).to.have.property('route');",
+                  "});"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/menu",
+            "description": "Ejecute antes Auth > Login. ADMIN: Inicio, Dashboard, Usuarios, Cajas, Servicios. GESTOR: Inicio, Usuarios, Cajas, Turnos. CAJERO: Inicio, Procesos de caja, Clientes."
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Códigos de login: 200 OK | 400 campos vacíos o JSON inválido | 401 usuario o contraseña incorrectos | 403 credenciales correctas pero usuario pendiente o inactivo | 423 usuario bloqueado (incluye el 3er intento fallido). Endpoints protegidos sin token o con token inválido/expirado/sesión cerrada: 401 con WWW-Authenticate. Rol sin permiso: 403. forgot-password con SMTP caído: 503.",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Login correcto', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) {",
+                  "  const body = pm.response.json();",
+                  "  pm.environment.set('token', body.accessToken);",
+                  "  pm.environment.set('userId', body.user.id);",
+                  "}"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login - contraseña incorrecta (401; al 3er intento 423 bloqueado)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero02\",\n  \"password\": \"Incorrecta1\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Login - campos vacíos (400)",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}" },
+            "url": "{{baseUrl}}/api/auth/login"
+          }
+        },
+        {
+          "name": "Me (usuario autenticado)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Logout",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Olvidé mi contraseña",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": { "mode": "raw", "raw": "{\n  \"email\": \"cajero02@cajaisp.local\"\n}" },
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "description": "Revise el correo en Mailpit (http://localhost:8025) y copie el token del enlace en la variable resetToken."
+          }
+        },
+        {
+          "name": "Restablecer contraseña",
+          "request": {
+            "auth": { "type": "noauth" },
+            "method": "POST",
+            "header": [{ "key": "Content-Type", "value": "application/json" }],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"Nueva1234\",\n  \"confirmPassword\": \"Nueva1234\"\n}"
+            },
+            "url": "{{baseUrl}}/api/auth/reset-password"
+          }
+        }
+      ]
+    }
+  ]
+}

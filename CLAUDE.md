@@ -58,7 +58,7 @@ docker-compose.yml, .env.example, README.md (raíz)
 - **Carga masiva** (usuarios y clientes): el backend recibe el archivo (`multipart/form-data`), parsea `.xlsx` con ClosedXML y `.csv` con CsvHelper, valida fila por fila con las mismas reglas y devuelve resumen `{ total, insertados, errores: [{fila, mensaje}] }`.
 - **Serilog**: consola + archivo rotativo (`logs/`), enrichers. Loguear: creación/actualización/eliminación (vía `SaveChangesInterceptor` con entidad, id, usuario), inicios de sesión (éxito/fallo/bloqueo), alertas (warnings de negocio) y errores (middleware global de excepciones → `ProblemDetails`).
 - **Recuperar contraseña**: `POST /api/auth/forgot-password` genera token (hash guardado, expira 30 min) y envía correo a Mailpit; `POST /api/auth/reset-password` lo consume.
-- **Seed** inicial: roles, estados, tipos de atención, métodos de pago, menús por rol, 3 servicios con equipos, 2 cajas, usuarios `admin01`/`gestor01`/`cajero01`/`cajero02` con contraseña `Admin1234` (documentar en README).
+- **Seed** inicial: roles, estados, tipos de atención, métodos de pago, menús por rol, 3 servicios con equipos, 2 cajas, usuarios `admin001`/`gestor01`/`cajero01`/`cajero02` con contraseña `Admin1234` (documentar en README).
 
 ## Reglas de validación (backend con FluentValidation + frontend con Validators; mismos mensajes)
 - Username: 8–20, solo letras y números, al menos una letra y un número, único.

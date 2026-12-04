@@ -37,13 +37,16 @@ public class EntityRulesTests
         Assert.Throws<DomainException>(() => NewUser(Roles.Admin, Roles.AdminId));
 
     [Fact]
-    public void Seed_admite_admin01_pero_la_app_no()
+    public void Seed_aplica_la_misma_regla_de_username_que_la_app()
     {
-        var seed = User.CreateSeed("admin01", "Administrador", "General", "admin01@cajaisp.local", "h",
+        var seed = User.CreateSeed("admin001", "Administrador", "General", "admin001@cajaisp.local", "h",
             "0900000001", "h", "bcrypt", Roles.AdminId, Now);
         Assert.Equal(UserStatuses.Active, seed.StatusId);
-        Assert.Equal("ADMIN01", seed.UsernameNormalized);
+        Assert.Equal("ADMIN001", seed.UsernameNormalized);
 
+        // 7 caracteres: rechazado tanto en el seed como en la app.
+        Assert.Throws<DomainException>(() => User.CreateSeed("admin01", "A", "B", "a@b.com", "h",
+            "0900000001", "h", "bcrypt", Roles.AdminId, Now));
         Assert.Throws<DomainException>(() => User.Create("admin01", "A", "B", "a@b.com", "h", "0900000001", "h",
             "bcrypt", Roles.CajeroId, Roles.Admin, 1, Now));
     }

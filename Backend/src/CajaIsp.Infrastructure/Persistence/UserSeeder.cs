@@ -29,7 +29,7 @@ public static class UserSeeder
 
     private static readonly SeedUser[] Users =
     [
-        new("admin01", "Administrador", "General", "admin01@cajaisp.local", "0900000001", Roles.AdminId, null),
+        new("admin001", "Administrador", "General", "admin001@cajaisp.local", "0900000001", Roles.AdminId, null),
         new("gestor01", "Gabriela", "Gestora", "gestor01@cajaisp.local", "0900000002", Roles.GestorId, null),
         new("cajero01", "Carlos", "Cajero", "cajero01@cajaisp.local", "0900000003", Roles.CajeroId, 1),
         new("cajero02", "Camila", "Cajera", "cajero02@cajaisp.local", "0900000004", Roles.CajeroId, 2),
