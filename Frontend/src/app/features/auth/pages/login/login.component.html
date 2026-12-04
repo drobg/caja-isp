@@ -1,0 +1,68 @@
+<app-auth-shell title="Iniciar sesión" subtitle="Ingrese con su usuario y contraseña.">
+  @if (sessionExpired && !error()) {
+    <p-message severity="info" icon="pi pi-clock" styleClass="form-message">
+      Su sesión expiró o fue cerrada. Inicie sesión nuevamente.
+    </p-message>
+  }
+  @if (error(); as e) {
+    <p-message severity="error" icon="pi pi-times-circle" styleClass="form-message">
+      {{ e.message }}
+      @if (e.locked) {
+        <a routerLink="/forgot-password" class="message-link">Recupere su contraseña para desbloquearlo.</a>
+      }
+    </p-message>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="submit()" class="form-stack" novalidate>
+    <div class="field">
+      <label for="username">Usuario</label>
+      <p-iconfield>
+        <p-inputicon styleClass="pi pi-user" />
+        <input
+          pInputText
+          id="username"
+          formControlName="username"
+          autocomplete="username"
+          maxlength="20"
+          autofocus
+          fluid
+          [invalid]="!!(form.controls.username | fieldError)"
+          aria-describedby="username-error"
+        />
+      </p-iconfield>
+      @if (form.controls.username | fieldError; as message) {
+        <small id="username-error" class="field-error" role="alert">{{ message }}</small>
+      }
+    </div>
+
+    <div class="field">
+      <label for="password">Contraseña</label>
+      <p-password
+        inputId="password"
+        formControlName="password"
+        [feedback]="false"
+        [toggleMask]="true"
+        autocomplete="current-password"
+        [maxlength]="30"
+        fluid
+        [invalid]="!!(form.controls.password | fieldError)"
+      />
+      @if (form.controls.password | fieldError; as message) {
+        <small class="field-error" role="alert">{{ message }}</small>
+      }
+    </div>
+
+    <div class="form-row-end">
+      <a routerLink="/forgot-password" class="link">¿Olvidó su contraseña?</a>
+    </div>
+
+    <p-button
+      type="submit"
+      label="Ingresar"
+      icon="pi pi-sign-in"
+      [loading]="submitting()"
+      [disabled]="form.invalid || submitting()"
+      fluid
+    />
+  </form>
+</app-auth-shell>

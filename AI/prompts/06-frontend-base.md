@@ -1,0 +1,3 @@
+# 06 — Frontend base
+
+> OK VAMOS CON LA SIGUIENTE FASE

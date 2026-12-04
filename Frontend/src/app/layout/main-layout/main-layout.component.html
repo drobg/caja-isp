@@ -1,0 +1,93 @@
+<div class="layout" [class.layout--sidebar-open]="sidebarOpen()">
+  <a class="skip-link" href="#main-content">Saltar al contenido</a>
+
+  <header class="topbar">
+    <p-button
+      icon="pi pi-bars"
+      [text]="true"
+      severity="secondary"
+      styleClass="topbar__menu-toggle"
+      ariaLabel="Mostrar u ocultar el menú"
+      [attr.aria-expanded]="sidebarOpen()"
+      (onClick)="toggleSidebar()"
+    />
+    <a routerLink="/home" class="topbar__brand"><i class="pi pi-wifi" aria-hidden="true"></i> Caja ISP</a>
+
+    <div class="topbar__spacer"></div>
+
+    @if (user(); as u) {
+      @if (u.role === 'CAJERO') {
+        <p-tag
+          [value]="u.cashDescription ?? 'Sin caja abierta'"
+          [severity]="u.cashId ? 'success' : 'secondary'"
+          icon="pi pi-desktop"
+          styleClass="topbar__cash"
+        />
+      }
+      <div class="topbar__user">
+        <p-avatar [label]="initials()" shape="circle" aria-hidden="true" />
+        <div class="topbar__user-text">
+          <strong>{{ u.names }} {{ u.lastnames }}</strong>
+          <span>{{ roleLabel() }} · {{ u.username }}</span>
+        </div>
+      </div>
+    }
+    <p-button
+      icon="pi pi-sign-out"
+      label="Salir"
+      severity="secondary"
+      [outlined]="true"
+      [loading]="loggingOut()"
+      (onClick)="logout()"
+      pTooltip="Cerrar sesión"
+      tooltipPosition="bottom"
+    />
+  </header>
+
+  <nav class="sidebar" aria-label="Menú principal">
+    @if (menuFailed()) {
+      <div class="sidebar__error">
+        <p>No se pudo cargar el menú.</p>
+        <p-button label="Reintentar" icon="pi pi-refresh" size="small" (onClick)="loadMenu()" />
+      </div>
+    }
+    <ul class="sidebar__list">
+      @for (item of menu(); track item.id) {
+        <li>
+          @if (item.route) {
+            <a [routerLink]="item.route" routerLinkActive="is-active" class="sidebar__link" pRipple>
+              <i [class]="item.icon ?? 'pi pi-circle'" aria-hidden="true"></i>
+              <span>{{ item.label }}</span>
+            </a>
+          } @else {
+            <span class="sidebar__group">{{ item.label }}</span>
+          }
+          @if (item.children.length) {
+            <ul class="sidebar__list sidebar__list--nested">
+              @for (child of item.children; track child.id) {
+                <li>
+                  <a [routerLink]="child.route" routerLinkActive="is-active" class="sidebar__link" pRipple>
+                    <i [class]="child.icon ?? 'pi pi-angle-right'" aria-hidden="true"></i>
+                    <span>{{ child.label }}</span>
+                  </a>
+                </li>
+              }
+            </ul>
+          }
+        </li>
+      } @empty {
+        @if (!menuFailed()) {
+          @for (i of [1, 2, 3, 4]; track i) {
+            <li class="sidebar__skeleton"><p-skeleton height="2.5rem" /></li>
+          }
+        }
+      }
+    </ul>
+  </nav>
+
+  <div class="sidebar-backdrop" (click)="sidebarOpen.set(false)" aria-hidden="true"></div>
+
+  <main id="main-content" class="content" tabindex="-1">
+    <router-outlet />
+  </main>
+</div>

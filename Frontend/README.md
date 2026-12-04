@@ -1,0 +1,55 @@
+# Caja ISP — Frontend
+
+Aplicación Angular 22 (**NgModules**, carga diferida por módulo, zoneless) con **Optimus UI 2.2.1**
+(fork MIT de PrimeNG 21, tema Aura) e iconos `@openng/icons`.
+
+## Requisitos
+- Node 24 y npm 11.
+- La API corriendo en `http://localhost:8080` (ver `../Backend/README.md` o `docker compose up -d sqlserver api mailpit`).
+
+## Ejecutar en desarrollo
+```bash
+npm ci
+npx ng serve        # http://localhost:4200
+```
+`ng serve` redirige `/api` a `http://localhost:8080` (`proxy.conf.json`), así que no hace falta CORS.
+En Docker, nginx hace lo mismo hacia el contenedor `api`.
+
+Build de producción: `npx ng build` (salida en `dist/caja-isp/browser`).
+
+## Usuarios de prueba
+| Usuario | Rol | Contraseña |
+|---|---|---|
+| `admin001` | ADMIN | `Admin1234` |
+| `gestor01` | GESTOR | `Admin1234` |
+| `cajero01` / `cajero02` | CAJERO | `Admin1234` |
+
+Los correos de recuperación de contraseña llegan a Mailpit: http://localhost:8025.
+
+## Estructura
+```
+src/app
+├── core/            singletons: servicios (auth, menú, carga), interceptores, guards, modelos
+│   ├── interceptors/  JWT + cabeceras, indicador de carga global, errores → toast
+│   └── guards/        authGuard, guestGuard, roleGuard (canMatch + data.roles)
+├── shared/          SharedModule (re-exporta Optimus UI y ReactiveForms), validadores y pipes
+├── layout/          plantilla autenticada (barra superior + menú lateral desde la BD), 404, 403
+└── features/        módulos lazy
+    ├── auth/          login, recuperar y restablecer contraseña (públicas)
+    ├── home/          bienvenida (GET /api/dashboard/welcome)
+    └── coming-soon/   provisional para las secciones de la fase 07
+```
+
+## Decisiones
+- **Sesión**: el token es un JWE (claims cifradas) que el navegador no puede leer; por eso el login
+  devuelve los datos del usuario y existe `GET /api/auth/me`. Token y usuario se guardan en
+  `localStorage`; al vencer el token la sesión se cierra sola, y cualquier 401 devuelve al login.
+- **Menú**: se carga desde la base de datos (`GET /api/menu`, tablas `menu` y `rol_menu`). Las rutas
+  además están protegidas por rol en el front (`roleGuard`) y en la API (`[Authorize(Roles=...)]`).
+- **Validaciones**: `shared/validators/app-validators.ts` aplica las mismas reglas y mensajes que el
+  backend (usuario, contraseña, identificación, teléfono, dirección, correo); el formulario no se envía
+  si es inválido.
+- **Errores**: los `ProblemDetails` de la API se muestran en un toast con su mensaje; los formularios
+  que manejan su propio error (login, restablecer contraseña) lo muestran en línea.
+- **Fechas**: la API trabaja en UTC; el pipe `appDate` las muestra en hora de Ecuador (UTC-5).
+- Sin `primeng` (licencia comercial desde v19): se usa `@openng/optimus-ui` (MIT).

@@ -1,0 +1,152 @@
+/* Estilos globales. El tema (Aura) lo inyecta Optimus UI; aquí solo utilidades de la app. */
+:root {
+  --app-surface-ground: var(--p-surface-50);
+}
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html {
+  font-size: 15px;
+}
+
+body {
+  margin: 0;
+  font-family: Inter, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+  color: var(--p-text-color);
+  background: var(--app-surface-ground);
+  -webkit-font-smoothing: antialiased;
+}
+
+/* Indicador de carga global (peticiones HTTP en curso). */
+.global-loading.p-progressbar {
+  position: fixed;
+  inset: 0 0 auto 0;
+  z-index: 2000;
+  height: 3px;
+  border-radius: 0;
+}
+
+/* Páginas */
+.page {
+  max-width: 1280px;
+  margin: 0 auto;
+}
+
+.page--center {
+  display: grid;
+  place-items: center;
+  min-height: 100dvh;
+  padding: 1rem;
+}
+
+.page-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+
+  h1 {
+    margin: 0;
+    font-size: 1.6rem;
+  }
+}
+
+.page-subtitle {
+  margin: 0.25rem 0 0;
+  color: var(--p-text-muted-color);
+}
+
+.empty-state {
+  display: grid;
+  justify-items: center;
+  gap: 0.75rem;
+  padding: 4rem 1rem;
+  text-align: center;
+
+  > i {
+    font-size: 3rem;
+    color: var(--p-primary-color);
+  }
+
+  h1 {
+    margin: 0;
+    font-size: 1.5rem;
+  }
+
+  p {
+    margin: 0 0 0.5rem;
+    color: var(--p-text-muted-color);
+  }
+}
+
+.p-card + .p-card,
+.pending-card {
+  margin-top: 1.25rem;
+}
+
+/* Formularios */
+.form-stack {
+  display: grid;
+  gap: 1.1rem;
+}
+
+.field {
+  display: grid;
+  gap: 0.4rem;
+
+  label {
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+}
+
+.field-error {
+  color: var(--p-red-600);
+  font-size: 0.82rem;
+}
+
+.form-message {
+  margin-bottom: 1rem;
+}
+
+.form-row-end {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 0.75rem;
+}
+
+.hint {
+  margin: 0.5rem 0 1rem;
+  color: var(--p-text-muted-color);
+}
+
+.link {
+  color: var(--p-primary-color);
+  font-weight: 500;
+  text-decoration: none;
+
+  &:hover {
+    text-decoration: underline;
+  }
+}
+
+.link--center {
+  justify-self: center;
+}
+
+.message-link {
+  display: block;
+  margin-top: 0.35rem;
+  color: inherit;
+  font-weight: 600;
+}
+
+.mt-2 {
+  margin-top: 0.5rem;
+}

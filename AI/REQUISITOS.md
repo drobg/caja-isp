@@ -43,12 +43,12 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [x] (OBL) Al menos 1 stored procedure o función
 
 ## Frontend
-- [ ] Login: recuperar contraseña
-- [ ] Login: validar que los datos se ingresen antes de consumir el servicio
-- [ ] Login: validar datos de entrada
-- [ ] Bienvenida: datos del usuario (todos los roles)
-- [ ] Bienvenida: total de turnos atendidos hoy (cajero: los suyos; gestor: los asignados por él a cajeros; admin: total)
-- [ ] Bienvenida (gestor): usuarios creados pendientes de aprobación
+- [x] Login: recuperar contraseña
+- [x] Login: validar que los datos se ingresen antes de consumir el servicio
+- [x] Login: validar datos de entrada
+- [x] Bienvenida: datos del usuario (todos los roles)
+- [x] Bienvenida: total de turnos atendidos hoy (cajero: los suyos; gestor: los asignados por él a cajeros; admin: total)
+- [x] Bienvenida (gestor): usuarios creados pendientes de aprobación
 - [ ] Dashboard (solo admin): indicadores de usuarios (sesión activa/inactiva, bloqueados, etc.)
 - [ ] Dashboard (solo admin): indicadores de cajas, cajeros y gestores con filtro de fechas
 - [ ] Admin: actualizar campos de cajeros y gestores
@@ -57,22 +57,22 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [ ] Gestor: interfaz de asignación de turnos
 - [ ] Cajero: interfaz de procesos de caja (solo cajero)
 - [ ] Cajero: mantenimiento de clientes (solo cajero) — actualizar campos, actualizar estado, carga masiva (.xlsx o .csv)
-- [ ] (Destacado en rojo) Menú cargado desde la BD según el rol, en navbar o sidebar
-- [ ] (OBL) Desarrollo modularizado
-- [ ] (OBL) Rutas que cargan módulos (lazy loading)
-- [ ] (OBL) Protección de rutas
-- [ ] (Opcional) Interceptor que adjunta JWT, cabeceras, etc.
-- [ ] Mensajes de error y de éxito
-- [ ] Loading mientras procesa
-- [ ] Plantilla de diseño (Optimus UI, tema Aura)
+- [x] (Destacado en rojo) Menú cargado desde la BD según el rol, en navbar o sidebar
+- [x] (OBL) Desarrollo modularizado
+- [x] (OBL) Rutas que cargan módulos (lazy loading)
+- [x] (OBL) Protección de rutas
+- [x] (Opcional) Interceptor que adjunta JWT, cabeceras, etc.
+- [x] Mensajes de error y de éxito
+- [x] Loading mientras procesa
+- [x] Plantilla de diseño (Optimus UI, tema Aura)
 
 ## Entrega
 - [ ] (OBL) Backend y frontend dockerizados y comunicados
 - [x] (OBL) Serilog para creación, actualización y eliminación
 - [x] (OBL) Serilog para errores, alertas e inicios de sesión
 - [x] Carpeta con skills y prompts usados (`AI/`)
-- [ ] Repositorio con carpetas `Backend` y `Frontend`
-- [ ] (OBL) README.md de cada proyecto
+- [x] Repositorio con carpetas `Backend` y `Frontend`
+- [x] (OBL) README.md de cada proyecto
 - [x] Script de stored procedures/funciones (`Backend/Database/`)
 - [x] Colección Postman con CRUD de cada tabla + registro de usuarios + login
 - [ ] Primer commit al iniciar y último commit al terminar
