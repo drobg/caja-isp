@@ -150,3 +150,152 @@ body {
 .mt-2 {
   margin-top: 0.5rem;
 }
+
+/* Listados y formularios de mantenimiento */
+.toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+}
+
+.filters {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  p-iconfield {
+    flex: 1 1 18rem;
+    max-width: 26rem;
+  }
+
+  p-iconfield input {
+    width: 100%;
+  }
+}
+
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem 1.25rem;
+}
+
+.form-grid .field--full {
+  grid-column: 1 / -1;
+}
+
+@media (max-width: 640px) {
+  .form-grid {
+    grid-template-columns: 1fr;
+  }
+}
+
+.field-help {
+  color: var(--p-text-muted-color);
+  font-size: 0.82rem;
+}
+
+.actions-col {
+  width: 1%;
+  white-space: nowrap;
+  text-align: right;
+}
+
+.empty-row {
+  padding: 2rem 1rem !important;
+  text-align: center;
+  color: var(--p-text-muted-color);
+}
+
+.muted {
+  color: var(--p-text-muted-color);
+  font-size: 0.85rem;
+}
+
+.session-dot {
+  margin-left: 0.4rem;
+  font-size: 0.55rem;
+  color: var(--p-green-500);
+  vertical-align: middle;
+}
+
+.field--inline {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+
+  label {
+    font-weight: 500;
+  }
+}
+
+.chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+}
+
+fieldset.devices {
+  margin: 0;
+  padding: 0.75rem 1rem 1rem;
+  border: 1px solid var(--p-content-border-color);
+  border-radius: var(--p-border-radius-md);
+
+  legend {
+    padding: 0 0.35rem;
+    font-weight: 600;
+    font-size: 0.9rem;
+  }
+}
+
+.devices__row {
+  display: flex;
+  gap: 0.5rem;
+}
+
+.turn-code {
+  font-family: ui-monospace, 'SFMono-Regular', Menlo, monospace;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+}
+
+/* Columna de acciones fija a la derecha: necesita fondo propio para tapar lo que se desplaza debajo. */
+.p-datatable .actions-col.p-datatable-frozen-column {
+  background: var(--p-datatable-row-background, var(--p-content-background));
+  box-shadow: -6px 0 8px -8px rgb(15 23 42 / 0.25);
+}
+
+.p-datatable-thead .actions-col.p-datatable-frozen-column {
+  background: var(--p-datatable-header-cell-background, var(--p-content-background));
+}
+
+.section-title {
+  margin: 1.25rem 0 0.75rem;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
+.empty-state--compact {
+  padding: 1.5rem 1rem 2rem;
+}
+
+.contract-client {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.75rem 1rem;
+  margin-bottom: 1rem;
+  border-radius: var(--p-border-radius-md);
+  background: var(--p-surface-50);
+
+  > i {
+    font-size: 1.25rem;
+    color: var(--p-primary-color);
+  }
+}
+
+.num {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}

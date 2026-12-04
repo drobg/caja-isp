@@ -1,0 +1,124 @@
+<p-card>
+  <ng-template #title>
+    <div class="attention__title">
+      @if (turn(); as t) {
+        <span>Atendiendo <span class="turn-code">{{ t.code }}</span></span>
+        <p-tag [value]="t.attentionType" severity="info" />
+      } @else {
+        <span>Consulta de cliente</span>
+      }
+    </div>
+  </ng-template>
+
+  @if (hint(); as h) {
+    <p-message severity="info" icon="pi pi-info-circle" styleClass="form-message">{{ h.text }}</p-message>
+  } @else if (!turn()) {
+    <p class="hint">Llame un turno de la cola para atenderlo. También puede buscar un cliente para consultar sus contratos.</p>
+  }
+
+  <form class="lookup" (ngSubmit)="search()" novalidate>
+    <div class="field lookup__field">
+      <label for="lookup-id">Identificación del cliente</label>
+      <p-iconfield>
+        <p-inputicon styleClass="pi pi-id-card" />
+        <input pInputText id="lookup-id" [formControl]="identification" maxlength="13" inputmode="numeric" placeholder="Cédula o RUC" fluid
+          [invalid]="!!(identification | fieldError)" />
+      </p-iconfield>
+      @if (identification | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+    <p-button type="submit" label="Buscar" icon="pi pi-search" [loading]="searching()" />
+  </form>
+
+  @if (notFound()) {
+    <div class="not-found">
+      <p><i class="pi pi-user-plus" aria-hidden="true"></i> No hay un cliente registrado con esa identificación.</p>
+      <div class="toolbar">
+        <p-button label="Registrar cliente" icon="pi pi-user-plus" [outlined]="true" (onClick)="openRegister()" />
+        <p-button label="Contratar con cliente nuevo" icon="pi pi-file-edit" (onClick)="newContractVisible.set(true)" />
+      </div>
+    </div>
+  }
+
+  @if (client(); as c) {
+    <section class="client-card" aria-label="Cliente">
+      <div class="client-card__main">
+        <p-avatar [label]="c.names.charAt(0) + c.lastnames.charAt(0)" shape="circle" size="large" aria-hidden="true" />
+        <div>
+          <strong>{{ c.names }} {{ c.lastnames }}</strong>
+          <div class="muted">{{ c.identification }} · {{ c.phoneNumber }} · {{ c.email }}</div>
+          <div class="muted">{{ c.address }}</div>
+        </div>
+        <p-tag [value]="c.isActive ? 'Activo' : 'Inactivo'" [severity]="c.isActive ? 'success' : 'secondary'" />
+      </div>
+      @if (!c.isActive) {
+        <p-message severity="warn" icon="pi pi-exclamation-triangle">El cliente está inactivo: no puede contratar servicios nuevos.</p-message>
+      }
+    </section>
+
+    <div class="contracts-header">
+      <h3 class="section-title">Contratos vigentes</h3>
+      <p-button label="Nuevo contrato" icon="pi pi-plus" size="small" [disabled]="!c.isActive" (onClick)="newContractVisible.set(true)" />
+    </div>
+
+    @for (contract of operable(); track contract.id) {
+      <article class="contract" [class.contract--suggested]="!!hint()?.action">
+        <div class="contract__info">
+          <div>
+            <strong>{{ contract.serviceName }}</strong> · {{ contract.speedMbps }} Mbps
+            <p-tag [value]="contract.statusDescription" [severity]="severity(contract.status)" />
+          </div>
+          <div class="muted">
+            {{ contract.price | money }}/mes · {{ contract.paymentMethod }} · del {{ fmtDate(contract.startDate) }} al {{ fmtDate(contract.endDate) }}
+          </div>
+          <div class="muted">Equipos: {{ contract.devices.join(', ') }}</div>
+        </div>
+        <div class="contract__actions">
+          <p-button label="Pagar" icon="pi pi-wallet" size="small" [outlined]="hint()?.action !== 'payment'"
+            (onClick)="openAction(contract, 'payment')" />
+          <p-button label="Cambiar servicio" icon="pi pi-arrow-right-arrow-left" size="small" [outlined]="hint()?.action !== 'service'"
+            (onClick)="openAction(contract, 'service')" />
+          <p-button label="Forma de pago" icon="pi pi-credit-card" size="small" [outlined]="hint()?.action !== 'payment-method'"
+            (onClick)="openAction(contract, 'payment-method')" />
+          <p-button label="Cancelar" icon="pi pi-times" size="small" severity="danger" [outlined]="hint()?.action !== 'cancel'"
+            (onClick)="cancelContract(contract)" />
+        </div>
+      </article>
+    } @empty {
+      <p class="hint">El cliente no tiene contratos vigentes.</p>
+    }
+
+    @if (history().length) {
+      <h3 class="section-title">Historial</h3>
+      <ul class="contract-history">
+        @for (contract of history(); track contract.id) {
+          <li>
+            <span>{{ contract.serviceName }}</span>
+            <p-tag [value]="contract.statusDescription" [severity]="severity(contract.status)" />
+            <span class="muted">{{ fmtDate(contract.startDate) }} – {{ fmtDate(contract.endDate) }}</span>
+          </li>
+        }
+      </ul>
+    }
+  }
+
+  @if (turn(); as t) {
+    <footer class="attention__footer">
+      <p-button label="Anular turno" icon="pi pi-ban" severity="danger" [text]="true" (onClick)="cancelTurn.emit(t)" />
+      <p-button label="Finalizar atención" icon="pi pi-check" [disabled]="!client() || finishing()" [loading]="finishing()"
+        [pTooltip]="client() ? '' : 'Busque o registre al cliente atendido'" (onClick)="finish()" />
+    </footer>
+  }
+</p-card>
+
+<app-new-contract-dialog [(visible)]="newContractVisible" [client]="client()" [identification]="identification.value"
+  [services]="services()" [paymentMethods]="paymentMethods()" (created)="onContractCreated($event)" />
+<app-contract-action-dialog [(visible)]="actionVisible" [action]="action()" [contract]="selectedContract()"
+  [services]="services()" [paymentMethods]="paymentMethods()" (done)="loadContracts()" />
+
+<p-dialog header="Registrar cliente" [(visible)]="registerVisible" [modal]="true" [draggable]="false" [style]="{ width: 'min(44rem, 95vw)' }">
+  <app-client-form-fields [form]="clientForm" prefix="rc-" />
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="registerVisible.set(false)" />
+    <p-button label="Registrar" icon="pi pi-check" [loading]="registering()" [disabled]="clientForm.invalid || registering()" (onClick)="register()" />
+  </ng-template>
+</p-dialog>

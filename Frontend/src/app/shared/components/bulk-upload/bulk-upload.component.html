@@ -1,0 +1,77 @@
+<p-dialog
+  [header]="header()"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: 'min(44rem, 95vw)' }"
+  (onHide)="onHide()"
+>
+  <p class="hint">
+    Suba un archivo <strong>.xlsx</strong> o <strong>.csv</strong> (separado por coma o punto y coma) con una fila de
+    cabecera. Máximo 500 filas y 5 MB. Cada fila se valida con las mismas reglas del formulario.
+  </p>
+  @if (columns().length) {
+    <p class="bulk__columns">
+      Columnas:
+      @for (column of columns(); track column) {
+        <code>{{ column }}</code>
+      }
+    </p>
+  }
+
+  <div class="bulk__actions">
+    <p-fileupload
+      #uploader
+      mode="basic"
+      name="file"
+      accept=".xlsx,.csv"
+      [maxFileSize]="maxFileSize"
+      [customUpload]="true"
+      [auto]="true"
+      chooseLabel="Seleccionar archivo"
+      chooseIcon="pi pi-upload"
+      [disabled]="uploading()"
+      invalidFileTypeMessageSummary="Archivo no permitido:"
+      invalidFileTypeMessageDetail="solo se aceptan archivos .xlsx o .csv."
+      invalidFileSizeMessageSummary="Archivo demasiado grande:"
+      invalidFileSizeMessageDetail="el tamaño máximo es 5 MB."
+      (uploadHandler)="upload($event, uploader)"
+    />
+    @if (templateUrl()) {
+      <p-button label="Descargar plantilla" icon="pi pi-download" severity="secondary" [text]="true" (onClick)="downloadTemplate()" />
+    }
+    @if (uploading()) {
+      <p-progressspinner styleClass="bulk__spinner" strokeWidth="6" ariaLabel="Procesando archivo" />
+    }
+  </div>
+
+  @if (result(); as r) {
+    <div class="bulk__summary" role="status">
+      <div><span>Filas leídas</span><strong>{{ r.total }}</strong></div>
+      <div class="is-ok"><span>Insertadas</span><strong>{{ r.inserted }}</strong></div>
+      <div [class.is-error]="r.errors.length > 0"><span>Con errores</span><strong>{{ r.errors.length }}</strong></div>
+    </div>
+    @if (r.errors.length) {
+      <p-table [value]="r.errors" [scrollable]="true" scrollHeight="16rem" size="small">
+        <ng-template #header>
+          <tr>
+            <th style="width: 5rem">Fila</th>
+            <th>Error</th>
+          </tr>
+        </ng-template>
+        <ng-template #body let-error>
+          <tr>
+            <td>{{ error.row }}</td>
+            <td>{{ error.message }}</td>
+          </tr>
+        </ng-template>
+      </p-table>
+    } @else {
+      <p-message severity="success" icon="pi pi-check-circle">Todas las filas se registraron correctamente.</p-message>
+    }
+  }
+
+  <ng-template #footer>
+    <p-button label="Cerrar" severity="secondary" (onClick)="visible.set(false)" />
+  </ng-template>
+</p-dialog>

@@ -1,0 +1,77 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Turnos</h1>
+      <p class="page-subtitle">Genere turnos por tipo de atención y asígnelos a una caja. El código se genera automáticamente.</p>
+    </div>
+    <div class="toolbar">
+      <p-button icon="pi pi-refresh" severity="secondary" [outlined]="true" ariaLabel="Actualizar" pTooltip="Actualizar" (onClick)="refresh()" />
+      <p-button label="Nuevo turno" icon="pi pi-plus" [disabled]="!isToday()" (onClick)="openCreate()"
+        [pTooltip]="isToday() ? '' : 'Los turnos se generan para el día de hoy'" />
+    </div>
+  </header>
+
+  <p-card>
+    <div class="filters">
+      <p-datepicker [(ngModel)]="date" dateFormat="dd/mm/yy" [maxDate]="today" [showIcon]="true" iconDisplay="input"
+        [readonlyInput]="true" inputId="turn-date" ariaLabel="Fecha" appendTo="body" (onSelect)="reload()" />
+      <p-select [options]="cashOptions()" [(ngModel)]="cashId" placeholder="Caja" [showClear]="true" optionLabel="label"
+        optionValue="value" ariaLabel="Filtrar por caja" (onChange)="reload()" />
+      <p-select [options]="typeOptions()" [(ngModel)]="attentionType" placeholder="Tipo de atención" [showClear]="true"
+        optionLabel="label" optionValue="value" ariaLabel="Filtrar por tipo de atención" (onChange)="reload()" />
+      <p-select [options]="statusOptions" [(ngModel)]="status" placeholder="Estado" [showClear]="true" optionLabel="label"
+        optionValue="value" ariaLabel="Filtrar por estado" (onChange)="reload()" />
+    </div>
+
+    <p-table [value]="turns()" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()"
+      [first]="first()" [totalRecords]="total()" [rowsPerPageOptions]="[20, 50, 100]" [loading]="loading()"
+      [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} de {totalRecords}" dataKey="id"
+      [tableStyle]="{ 'min-width': '56rem' }">
+      <ng-template #header>
+        <tr>
+          <th>Código</th>
+          <th>Tipo de atención</th>
+          <th>Caja</th>
+          <th>Hora</th>
+          <th>Estado</th>
+          <th>Asignado por</th>
+          <th>Atendido por</th>
+          <th class="actions-col">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-turn>
+        <tr>
+          <td><span class="turn-code">{{ turn.code }}</span></td>
+          <td>{{ turn.attentionType }}</td>
+          <td>{{ turn.cash }}</td>
+          <td>{{ turn.date | appDate: 'HH:mm' }}</td>
+          <td><p-tag [value]="turn.statusDescription" [severity]="severity(turn.status)" /></td>
+          <td>{{ turn.gestorUsername }}</td>
+          <td>
+            @if (turn.attendedByUsername) {
+              {{ turn.attendedByUsername }} <span class="muted">{{ turn.attendedAt | appDate: 'HH:mm' }}</span>
+            } @else {
+              —
+            }
+          </td>
+          <td class="actions-col">
+            @if (canReassign(turn)) {
+              <p-button icon="pi pi-arrow-right-arrow-left" [rounded]="true" [text]="true" pTooltip="Reasignar caja"
+                ariaLabel="Reasignar caja" (onClick)="openReassign(turn)" />
+            }
+            @if (canCancel(turn)) {
+              <p-button icon="pi pi-ban" [rounded]="true" [text]="true" severity="danger" pTooltip="Anular"
+                ariaLabel="Anular" (onClick)="cancel(turn)" />
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="8" class="empty-row">No hay turnos para los filtros seleccionados.</td></tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</section>
+
+<app-turn-create-dialog [(visible)]="createVisible" [attentionTypes]="attentionTypes()" [cashes]="cashes()" (created)="reload()" />
+<app-turn-reassign-dialog [(visible)]="reassignVisible" [turn]="selected()" [cashes]="cashes()" (reassigned)="load()" />

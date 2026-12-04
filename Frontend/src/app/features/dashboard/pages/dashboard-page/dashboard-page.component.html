@@ -1,0 +1,68 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Dashboard</h1>
+      <p class="page-subtitle">
+        @if (period(); as p) {
+          {{ p }}
+        } @else {
+          Indicadores de usuarios, cajas y turnos
+        }
+      </p>
+    </div>
+  </header>
+
+  <div class="filters dashboard-filters">
+    <p-datepicker
+      [(ngModel)]="range"
+      selectionMode="range"
+      [readonlyInput]="true"
+      dateFormat="dd/mm/yy"
+      [maxDate]="today"
+      [showIcon]="true"
+      iconDisplay="input"
+      placeholder="Rango de fechas"
+      inputId="dashboard-range"
+      ariaLabel="Rango de fechas"
+      appendTo="body"
+    />
+    <p-button label="Consultar" icon="pi pi-search" (onClick)="load()" />
+    <span class="presets" role="group" aria-label="Rangos rápidos">
+      <p-button label="Hoy" size="small" [text]="true" (onClick)="setPreset(1)" />
+      <p-button label="7 días" size="small" [text]="true" (onClick)="setPreset(7)" />
+      <p-button label="30 días" size="small" [text]="true" (onClick)="setPreset(30)" />
+    </span>
+  </div>
+
+  @if (data()) {
+    <div class="stat-groups">
+      @for (category of stats(); track category.category) {
+        <p-card>
+          <ng-template #title>
+            <div class="card-title"><i [class]="icons[category.category] ?? 'pi pi-chart-bar'" aria-hidden="true"></i> {{ category.title }}</div>
+          </ng-template>
+          <dl class="stat-list">
+            @for (item of category.items; track item.indicator) {
+              <div>
+                <dt>{{ item.indicator }}</dt>
+                <dd>{{ isMoney(item.indicator) ? (item.value | money) : (item.value | number: '1.0-2' : 'en-US') }}</dd>
+              </div>
+            }
+          </dl>
+        </p-card>
+      }
+    </div>
+
+    <div class="ranking-grid">
+      @for (category of rankings(); track category.category) {
+        <app-ranking-chart [category]="category" />
+      }
+    </div>
+  } @else {
+    <div class="stat-groups">
+      @for (i of [1, 2, 3, 4]; track i) {
+        <p-skeleton height="12rem" />
+      }
+    </div>
+  }
+</section>

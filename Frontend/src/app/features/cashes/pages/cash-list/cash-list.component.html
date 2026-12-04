@@ -1,0 +1,92 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Cajas</h1>
+      <p class="page-subtitle">Cada caja admite hasta {{ maxCashiers }} cajeros asignados; solo uno puede operarla a la vez.</p>
+    </div>
+    <div class="toolbar">
+      <p-button icon="pi pi-refresh" severity="secondary" [outlined]="true" ariaLabel="Actualizar" pTooltip="Actualizar" (onClick)="load()" />
+      @if (isAdmin) {
+        <p-button label="Nueva caja" icon="pi pi-plus" (onClick)="openCreate()" />
+      }
+    </div>
+  </header>
+
+  @if (cashes(); as list) {
+    @if (list.length === 0) {
+      <div class="empty-state">
+        <i class="pi pi-desktop" aria-hidden="true"></i>
+        <h2>No hay cajas registradas</h2>
+      </div>
+    }
+    <div class="cash-grid">
+      @for (cash of list; track cash.id) {
+        <article class="cash-card" [class.cash-card--inactive]="!cash.active">
+          <header class="cash-card__header">
+            <div>
+              <h2>{{ cash.description }}</h2>
+              <div class="cash-card__tags">
+                <p-tag [value]="cash.active ? 'Activa' : 'Inactiva'" [severity]="cash.active ? 'success' : 'secondary'" />
+                @if (cash.openSession; as session) {
+                  <p-tag value="Abierta" severity="info" icon="pi pi-lock-open" />
+                } @else {
+                  <p-tag value="Cerrada" severity="secondary" icon="pi pi-lock" />
+                }
+              </div>
+            </div>
+            @if (isAdmin) {
+              <div class="cash-card__actions">
+                <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" pTooltip="Editar" ariaLabel="Editar caja" (onClick)="openEdit(cash)" />
+                <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar" ariaLabel="Eliminar caja" (onClick)="remove(cash)" />
+              </div>
+            }
+          </header>
+
+          @if (cash.openSession; as session) {
+            <div class="cash-card__session">
+              <i class="pi pi-user" aria-hidden="true"></i>
+              <span>Operada por <strong>{{ session.username }}</strong> desde {{ session.openedAt | appDate: 'dd/MM HH:mm' }}</span>
+              <p-button label="Forzar cierre" icon="pi pi-power-off" size="small" severity="danger" [text]="true" (onClick)="forceClose(cash)" />
+            </div>
+          }
+
+          <div class="cash-card__section">
+            <h3>Cajeros asignados ({{ cash.users.length }}/{{ maxCashiers }})</h3>
+            <ul class="cashier-list">
+              @for (user of cash.users; track user.userId) {
+                <li>
+                  <p-avatar [label]="user.names.charAt(0) + user.lastnames.charAt(0)" shape="circle" size="normal" aria-hidden="true" />
+                  <div>
+                    <strong>{{ user.names }} {{ user.lastnames }}</strong>
+                    <span>{{ user.username }}</span>
+                  </div>
+                  <p-button icon="pi pi-times" [rounded]="true" [text]="true" severity="secondary" pTooltip="Quitar"
+                    [ariaLabel]="'Quitar a ' + user.username" (onClick)="unassign(cash, user)" />
+                </li>
+              } @empty {
+                <li class="muted">Sin cajeros asignados.</li>
+              }
+            </ul>
+          </div>
+
+          <footer>
+            <p-button label="Asignar cajero" icon="pi pi-user-plus" size="small" [outlined]="true" fluid
+              [disabled]="cash.users.length >= maxCashiers || !cash.active" (onClick)="openAssign(cash)" />
+            @if (cash.users.length >= maxCashiers) {
+              <small class="field-help">La caja ya tiene el máximo de cajeros.</small>
+            }
+          </footer>
+        </article>
+      }
+    </div>
+  } @else {
+    <div class="cash-grid">
+      @for (i of [1, 2, 3]; track i) {
+        <p-skeleton height="16rem" />
+      }
+    </div>
+  }
+</section>
+
+<app-cash-form-dialog [(visible)]="formVisible" [cash]="selected()" (saved)="load()" />
+<app-assign-cashier-dialog [(visible)]="assignVisible" [cash]="selected()" (assigned)="load()" />

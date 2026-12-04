@@ -49,14 +49,14 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [x] Bienvenida: datos del usuario (todos los roles)
 - [x] Bienvenida: total de turnos atendidos hoy (cajero: los suyos; gestor: los asignados por él a cajeros; admin: total)
 - [x] Bienvenida (gestor): usuarios creados pendientes de aprobación
-- [ ] Dashboard (solo admin): indicadores de usuarios (sesión activa/inactiva, bloqueados, etc.)
-- [ ] Dashboard (solo admin): indicadores de cajas, cajeros y gestores con filtro de fechas
-- [ ] Admin: actualizar campos de cajeros y gestores
-- [ ] Admin: actualizar estado
-- [ ] Admin: carga masiva de gestores y cajeros (.xlsx o .csv)
-- [ ] Gestor: interfaz de asignación de turnos
-- [ ] Cajero: interfaz de procesos de caja (solo cajero)
-- [ ] Cajero: mantenimiento de clientes (solo cajero) — actualizar campos, actualizar estado, carga masiva (.xlsx o .csv)
+- [x] Dashboard (solo admin): indicadores de usuarios (sesión activa/inactiva, bloqueados, etc.)
+- [x] Dashboard (solo admin): indicadores de cajas, cajeros y gestores con filtro de fechas
+- [x] Admin: actualizar campos de cajeros y gestores
+- [x] Admin: actualizar estado
+- [x] Admin: carga masiva de gestores y cajeros (.xlsx o .csv)
+- [x] Gestor: interfaz de asignación de turnos
+- [x] Cajero: interfaz de procesos de caja (solo cajero)
+- [x] Cajero: mantenimiento de clientes (solo cajero) — actualizar campos, actualizar estado, carga masiva (.xlsx o .csv)
 - [x] (Destacado en rojo) Menú cargado desde la BD según el rol, en navbar o sidebar
 - [x] (OBL) Desarrollo modularizado
 - [x] (OBL) Rutas que cargan módulos (lazy loading)

@@ -1,0 +1,32 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Procesos de caja</h1>
+      <p class="page-subtitle">
+        @if (openCash(); as cash) {
+          Operando <strong>{{ cash.description }}</strong>
+          @if (cash.openSession; as s) { desde las {{ s.openedAt | appDate: 'HH:mm' }} }
+        } @else {
+          Atención de turnos, contratos y pagos
+        }
+      </p>
+    </div>
+    @if (openCashId()) {
+      <p-button label="Cerrar caja" icon="pi pi-power-off" severity="secondary" [outlined]="true" (onClick)="close()" />
+    }
+  </header>
+
+  @if (!openCashId()) {
+    @if (cashes(); as list) {
+      <app-cash-picker [cashes]="list" [busy]="busy()" (open)="open($event)" />
+    } @else {
+      <p-skeleton height="12rem" />
+    }
+  } @else {
+    <div class="cashier-grid">
+      <app-turn-queue [turns]="queue()" (call)="call($event)" (refresh)="loadQueue()" />
+      <app-attention-panel [turn]="calledTurn()" [services]="services()" [paymentMethods]="paymentMethods()"
+        (attended)="onAttended()" (cancelTurn)="cancelTurn($event)" />
+    </div>
+  }
+</section>

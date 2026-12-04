@@ -1,0 +1,44 @@
+<p-dialog header="Nuevo contrato" [(visible)]="visible" [modal]="true" [draggable]="false" [style]="{ width: 'min(46rem, 95vw)' }">
+  @if (client(); as c) {
+    <div class="contract-client">
+      <i class="pi pi-user" aria-hidden="true"></i>
+      <div>
+        <strong>{{ c.names }} {{ c.lastnames }}</strong>
+        <div class="muted">{{ c.identification }} · {{ c.email }}</div>
+      </div>
+    </div>
+  } @else {
+    <h3 class="section-title">Datos del cliente nuevo</h3>
+    <app-client-form-fields [form]="clientForm" prefix="nc-" />
+    <h3 class="section-title">Servicio</h3>
+  }
+
+  <div [formGroup]="form" class="form-grid">
+    <div class="field field--full">
+      <label for="nc-service">Plan</label>
+      <p-select inputId="nc-service" formControlName="serviceId" [options]="serviceOptions()" optionLabel="label" optionValue="value"
+        placeholder="Seleccione el plan" appendTo="body" fluid [invalid]="!!(form.controls.serviceId | fieldError)" />
+      @if (form.controls.serviceId | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+      @if (selectedService(); as s) {
+        <small class="field-help">{{ s.description }} Equipos: {{ s.devices.join(', ') }}.</small>
+      }
+    </div>
+    <div class="field">
+      <label for="nc-method">Forma de pago</label>
+      <p-select inputId="nc-method" formControlName="paymentMethodId" [options]="methodOptions()" optionLabel="label"
+        optionValue="value" placeholder="Seleccione" appendTo="body" fluid [invalid]="!!(form.controls.paymentMethodId | fieldError)" />
+      @if (form.controls.paymentMethodId | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+    <div class="field">
+      <label for="nc-months">Duración (meses)</label>
+      <p-inputnumber inputId="nc-months" formControlName="months" [min]="1" [max]="36" [showButtons]="true" fluid
+        [invalid]="!!(form.controls.months | fieldError)" />
+      @if (form.controls.months | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+  </div>
+
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+    <p-button label="Registrar contrato" icon="pi pi-file-edit" [loading]="saving()" [disabled]="invalid || saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

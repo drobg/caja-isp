@@ -32,12 +32,18 @@ src/app
 ├── core/            singletons: servicios (auth, menú, carga), interceptores, guards, modelos
 │   ├── interceptors/  JWT + cabeceras, indicador de carga global, errores → toast
 │   └── guards/        authGuard, guestGuard, roleGuard (canMatch + data.roles)
-├── shared/          SharedModule (re-exporta Optimus UI y ReactiveForms), validadores y pipes
+├── shared/          SharedModule (re-exporta Optimus UI y formularios), validadores, pipes y diálogo de carga masiva
 ├── layout/          plantilla autenticada (barra superior + menú lateral desde la BD), 404, 403
 └── features/        módulos lazy
     ├── auth/          login, recuperar y restablecer contraseña (públicas)
     ├── home/          bienvenida (GET /api/dashboard/welcome)
-    └── coming-soon/   provisional para las secciones de la fase 07
+    ├── dashboard/     indicadores del ADMIN con filtro de fechas y gráficos (chart.js)
+    ├── users/         usuarios GESTOR/CAJERO: CRUD, estado, aprobación, carga masiva (ADMIN); alta pendiente (GESTOR)
+    ├── cashes/        cajas: CRUD (ADMIN), asignación de cajeros y cierre forzado (ADMIN/GESTOR)
+    ├── turns/         asignación de turnos a cajas (GESTOR)
+    ├── services/      planes de internet con sus equipos (ADMIN)
+    ├── clients/       mantenimiento de clientes con carga masiva (CAJERO)
+    └── cashier/       procesos de caja: abrir/cerrar caja, cola de turnos, atención, contratos y pagos (CAJERO)
 ```
 
 ## Decisiones

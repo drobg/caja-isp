@@ -1,0 +1,80 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Clientes</h1>
+      <p class="page-subtitle">Cada cliente se registra una sola vez; búsquelo por su identificación antes de crearlo.</p>
+    </div>
+    <div class="toolbar">
+      <p-button label="Carga masiva" icon="pi pi-upload" severity="secondary" [outlined]="true" (onClick)="bulkVisible.set(true)" />
+      <p-button label="Nuevo cliente" icon="pi pi-plus" (onClick)="openCreate()" />
+    </div>
+  </header>
+
+  <p-card>
+    <div class="filters">
+      <p-iconfield>
+        <p-inputicon styleClass="pi pi-search" />
+        <input pInputText type="search" placeholder="Identificación, nombre, apellido o correo" aria-label="Buscar clientes"
+          [value]="search()" (input)="onSearch($any($event.target).value)" />
+      </p-iconfield>
+      <p-select [options]="activeOptions" [(ngModel)]="isActive" placeholder="Estado" [showClear]="true" optionLabel="label"
+        optionValue="value" ariaLabel="Filtrar por estado" (onChange)="reload()" />
+      @if (hasFilters()) {
+        <p-button label="Limpiar" icon="pi pi-filter-slash" [text]="true" severity="secondary" (onClick)="clearFilters()" />
+      }
+    </div>
+
+    <p-table [value]="clients()" [lazy]="true" (onLazyLoad)="onLazyLoad($event)" [paginator]="true" [rows]="rows()"
+      [first]="first()" [totalRecords]="total()" [rowsPerPageOptions]="[10, 20, 50]" [loading]="loading()"
+      [showCurrentPageReport]="true" currentPageReportTemplate="{first}–{last} de {totalRecords}" dataKey="id"
+      [scrollable]="true" [tableStyle]="{ 'min-width': '52rem' }">
+      <ng-template #header>
+        <tr>
+          <th>Identificación</th>
+          <th>Cliente</th>
+          <th>Teléfono</th>
+          <th>Dirección</th>
+          <th>Estado</th>
+          <th class="actions-col" pFrozenColumn alignFrozen="right">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-client>
+        <tr>
+          <td><strong>{{ client.identification }}</strong></td>
+          <td>
+            {{ client.names }} {{ client.lastnames }}
+            <div class="muted">{{ client.email }}</div>
+          </td>
+          <td>{{ client.phoneNumber }}</td>
+          <td>
+            {{ client.address }}
+            <div class="muted">{{ client.referenceAddress }}</div>
+          </td>
+          <td><p-tag [value]="client.isActive ? 'Activo' : 'Inactivo'" [severity]="client.isActive ? 'success' : 'secondary'" /></td>
+          <td class="actions-col" pFrozenColumn alignFrozen="right">
+            <p-button [icon]="client.isActive ? 'pi pi-ban' : 'pi pi-check-circle'" [rounded]="true" [text]="true"
+              [pTooltip]="client.isActive ? 'Inactivar' : 'Activar'" [ariaLabel]="client.isActive ? 'Inactivar' : 'Activar'"
+              (onClick)="toggleStatus(client)" />
+            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" pTooltip="Editar" ariaLabel="Editar" (onClick)="openEdit(client)" />
+            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar" ariaLabel="Eliminar"
+              (onClick)="remove(client)" />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="6" class="empty-row">No se encontraron clientes.</td></tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</section>
+
+<app-client-dialog [(visible)]="dialogVisible" [client]="editing()" (saved)="load()" />
+<app-bulk-upload
+  header="Carga masiva de clientes"
+  [(visible)]="bulkVisible"
+  [uploadUrl]="bulkUrl"
+  [templateUrl]="bulkTemplateUrl"
+  templateFileName="plantilla_clientes.csv"
+  [columns]="bulkColumns"
+  (imported)="reload()"
+/>

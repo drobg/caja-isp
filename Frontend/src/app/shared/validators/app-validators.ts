@@ -82,6 +82,33 @@ export class AppValidators {
     };
   }
 
+  /** Obligatorio y con longitud máxima (nombres, descripciones). Mensajes como en FluentValidation. */
+  static requiredMax(requiredMessage: string, max: number, maxMessage: string): ValidatorFn {
+    return (control) => {
+      if (isEmpty(control)) return { required: requiredMessage };
+      return valueOf(control).trim().length > max ? { maxLength: maxMessage } : null;
+    };
+  }
+
+  /** Nombres y apellidos: obligatorio y máximo 50 (mismo texto que UserRules.ValidPersonName). */
+  static personName(field: string): ValidatorFn {
+    return AppValidators.requiredMax(`${field} es obligatorio.`, 50, `${field} no puede superar 50 caracteres.`);
+  }
+
+  /** Número obligatorio dentro de un rango. */
+  static numberBetween(min: number, max: number, message: string, requiredMessage = message): ValidatorFn {
+    return (control) => {
+      const value = control.value as number | null | undefined;
+      if (value === null || value === undefined || Number.isNaN(value)) return { required: requiredMessage };
+      return value < min || value > max ? { range: message } : null;
+    };
+  }
+
+  /** Selección obligatoria (select con valor numérico o texto). */
+  static selected(message: string): ValidatorFn {
+    return (control) => (control.value === null || control.value === undefined || control.value === '' ? { required: message } : null);
+  }
+
   /** Validador de grupo: el campo `confirm` debe ser igual a `field`. El error se pone en `confirm`. */
   static match(field: string, confirm: string): ValidatorFn {
     return (group) => {

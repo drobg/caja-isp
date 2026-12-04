@@ -45,6 +45,7 @@
   </header>
 
   <nav class="sidebar" aria-label="Menú principal">
+    <div class="sidebar__inner">
     @if (menuFailed()) {
       <div class="sidebar__error">
         <p>No se pudo cargar el menú.</p>
@@ -83,6 +84,7 @@
         }
       }
     </ul>
+    </div>
   </nav>
 
   <div class="sidebar-backdrop" (click)="sidebarOpen.set(false)" aria-hidden="true"></div>

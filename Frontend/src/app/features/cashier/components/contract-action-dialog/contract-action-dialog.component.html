@@ -1,0 +1,55 @@
+<p-dialog [header]="title()" [(visible)]="visible" [modal]="true" [draggable]="false" [style]="{ width: 'min(32rem, 95vw)' }">
+  @if (contract(); as c) {
+    <div class="contract-client">
+      <i class="pi pi-wifi" aria-hidden="true"></i>
+      <div>
+        <strong>{{ c.serviceName }} · {{ c.speedMbps }} Mbps</strong>
+        <div class="muted">{{ c.clientName }} · {{ c.paymentMethod }} · {{ c.price | money }}/mes</div>
+      </div>
+    </div>
+
+    @switch (action()) {
+      @case ('payment') {
+        <div class="field">
+          <label for="ca-amount">Monto</label>
+          <p-iconfield>
+            <p-inputicon styleClass="pi pi-dollar" />
+            <input pInputText appMoney id="ca-amount" [(ngModel)]="amount" maxlength="12" fluid />
+          </p-iconfield>
+          <small class="field-help">Por defecto, el precio mensual del plan. Use punto o coma para los decimales.</small>
+        </div>
+        @if (history().length) {
+          <h3 class="section-title">Pagos anteriores</h3>
+          <p-table [value]="history()" size="small" [scrollable]="true" scrollHeight="12rem">
+            <ng-template #header><tr><th>Fecha</th><th class="num">Monto</th></tr></ng-template>
+            <ng-template #body let-p>
+              <tr><td>{{ p.paymentDate | appDate }}</td><td class="num">{{ p.amount | money }}</td></tr>
+            </ng-template>
+          </p-table>
+        }
+      }
+      @case ('service') {
+        <div class="field">
+          <label for="ca-service">Nuevo plan</label>
+          <p-select inputId="ca-service" [options]="serviceOptions()" [(ngModel)]="serviceId" optionLabel="label" optionValue="value"
+            placeholder="Seleccione el plan" appendTo="body" fluid />
+          <small class="field-help">
+            El contrato actual pasa a sustituido y se crea uno nuevo con la misma fecha de fin
+            ({{ c.endDate.slice(0, 10).split('-').reverse().join('/') }}).
+          </small>
+        </div>
+      }
+      @case ('payment-method') {
+        <div class="field">
+          <label for="ca-method">Nueva forma de pago</label>
+          <p-select inputId="ca-method" [options]="methodOptions()" [(ngModel)]="methodId" optionLabel="label" optionValue="value"
+            placeholder="Seleccione" appendTo="body" fluid />
+        </div>
+      }
+    }
+  }
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+    <p-button label="Confirmar" icon="pi pi-check" [loading]="saving()" [disabled]="!valid() || saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

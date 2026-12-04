@@ -1,0 +1,118 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Usuarios</h1>
+      <p class="page-subtitle">
+        {{ isAdmin ? 'Gestores y cajeros: alta, edición, estado, aprobación y carga masiva.' : 'Gestores y cajeros. Los usuarios que cree quedan pendientes de aprobación.' }}
+      </p>
+    </div>
+    <div class="toolbar">
+      @if (isAdmin) {
+        <p-button label="Pendientes" icon="pi pi-hourglass" severity="warn" [outlined]="true" (onClick)="showPending()" />
+        <p-button label="Carga masiva" icon="pi pi-upload" severity="secondary" [outlined]="true" (onClick)="bulkVisible.set(true)" />
+      }
+      <p-button label="Nuevo usuario" icon="pi pi-plus" (onClick)="openCreate()" />
+    </div>
+  </header>
+
+  <p-card>
+    <div class="filters">
+      <p-iconfield>
+        <p-inputicon styleClass="pi pi-search" />
+        <input pInputText type="search" placeholder="Buscar por usuario, nombre o apellido" aria-label="Buscar usuarios"
+          [value]="search()" (input)="onSearch($any($event.target).value)" />
+      </p-iconfield>
+      <p-select [options]="roleOptions" placeholder="Rol" [showClear]="true"
+        optionLabel="label" optionValue="value" [(ngModel)]="role" (onChange)="onFilter()" ariaLabel="Filtrar por rol" />
+      <p-select [options]="statusOptions" placeholder="Estado" [showClear]="true"
+        optionLabel="label" optionValue="value" [(ngModel)]="status" (onChange)="onFilter()" ariaLabel="Filtrar por estado" />
+      @if (hasFilters()) {
+        <p-button label="Limpiar" icon="pi pi-filter-slash" [text]="true" severity="secondary" (onClick)="clearFilters()" />
+      }
+    </div>
+
+    <p-table
+      [value]="users()"
+      [lazy]="true"
+      (onLazyLoad)="onLazyLoad($event)"
+      [paginator]="true"
+      [rows]="rows()"
+      [first]="first()"
+      [totalRecords]="total()"
+      [rowsPerPageOptions]="[10, 20, 50]"
+      [loading]="loading()"
+      [showCurrentPageReport]="true"
+      currentPageReportTemplate="{first}–{last} de {totalRecords}"
+      dataKey="id"
+      [scrollable]="true"
+      [tableStyle]="{ 'min-width': '52rem' }"
+    >
+      <ng-template #header>
+        <tr>
+          <th>Usuario</th>
+          <th>Nombres</th>
+          <th>Rol</th>
+          <th>Estado</th>
+          <th>Creado por</th>
+          <th>Último acceso</th>
+          <th class="actions-col" pFrozenColumn alignFrozen="right">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-user>
+        <tr>
+          <td>
+            <strong>{{ user.username }}</strong>
+            @if (user.isSessionActive) {
+              <i class="pi pi-circle-fill session-dot" pTooltip="Sesión activa" aria-label="Sesión activa"></i>
+            }
+            <div class="muted">{{ user.email }}</div>
+          </td>
+          <td>
+            {{ user.names }} {{ user.lastnames }}
+            <div class="muted">CI {{ user.identification }}</div>
+          </td>
+          <td>{{ user.role }}</td>
+          <td><p-tag [value]="user.statusDescription" [severity]="severity(user.status)" /></td>
+          <td>{{ user.createdByUsername ?? '—' }}</td>
+          <td>{{ user.lastLogin ? (user.lastLogin | appDate) : '—' }}</td>
+          <td class="actions-col" pFrozenColumn alignFrozen="right">
+            @if (isAdmin) {
+              @if (user.status === 'PEN') {
+                <p-button icon="pi pi-user-plus" [rounded]="true" [text]="true" severity="success" pTooltip="Aprobar"
+                  ariaLabel="Aprobar" (onClick)="approve(user)" />
+              } @else {
+                <p-button icon="pi pi-sync" [rounded]="true" [text]="true" pTooltip="Cambiar estado" ariaLabel="Cambiar estado"
+                  (onClick)="openStatusMenu($event, statusMenuRef, user)" />
+              }
+              <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" pTooltip="Editar" ariaLabel="Editar"
+                (onClick)="openEdit(user)" />
+              <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar"
+                ariaLabel="Eliminar" (onClick)="remove(user)" />
+            } @else {
+              <span class="muted">Solo lectura</span>
+            }
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr>
+          <td colspan="7" class="empty-row">No se encontraron usuarios.</td>
+        </tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</section>
+
+<p-menu #statusMenuRef [model]="statusMenu()" [popup]="true" appendTo="body" />
+<app-user-form-dialog [(visible)]="formVisible" [user]="editing()" (saved)="load()" />
+@if (isAdmin) {
+  <app-bulk-upload
+    header="Carga masiva de gestores y cajeros"
+    [(visible)]="bulkVisible"
+    [uploadUrl]="bulkUrl"
+    [templateUrl]="bulkTemplateUrl"
+    templateFileName="plantilla_usuarios.csv"
+    [columns]="bulkColumns"
+    (imported)="reload()"
+  />
+}

@@ -1,0 +1,80 @@
+<p-dialog
+  [header]="isEdit() ? 'Editar usuario' : 'Nuevo usuario'"
+  [(visible)]="visible"
+  [modal]="true"
+  [draggable]="false"
+  [style]="{ width: 'min(40rem, 95vw)' }"
+>
+  @if (!isEdit() && isGestor) {
+    <p-message severity="info" icon="pi pi-info-circle" styleClass="form-message">
+      El usuario quedará pendiente hasta que el administrador lo apruebe.
+    </p-message>
+  }
+
+  <form [formGroup]="form" (ngSubmit)="save()" class="form-grid" id="user-form" novalidate>
+    <div class="field">
+      <label for="u-username">Usuario</label>
+      <input pInputText id="u-username" formControlName="username" maxlength="20" autocomplete="off" fluid
+        [invalid]="!!(form.controls.username | fieldError)" />
+      @if (form.controls.username | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+      @else if (!isEdit()) { <small class="field-help">8–20 caracteres, letras y números.</small> }
+    </div>
+
+    @if (!isEdit()) {
+      <div class="field">
+        <label for="u-password">Contraseña</label>
+        <p-password inputId="u-password" formControlName="password" [toggleMask]="true" [feedback]="false"
+          autocomplete="new-password" [maxlength]="30" fluid [invalid]="!!(form.controls.password | fieldError)" />
+        @if (form.controls.password | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+        @else { <small class="field-help">8–30 caracteres, un número y una mayúscula.</small> }
+      </div>
+    } @else {
+      <div class="field">
+        <label for="u-role-edit">Rol</label>
+        <p-select inputId="u-role-edit" formControlName="role" [options]="roleOptions" optionLabel="label" optionValue="value"
+          appendTo="body" fluid />
+      </div>
+    }
+
+    <div class="field">
+      <label for="u-names">Nombres</label>
+      <input pInputText id="u-names" formControlName="names" maxlength="50" fluid [invalid]="!!(form.controls.names | fieldError)" />
+      @if (form.controls.names | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+
+    <div class="field">
+      <label for="u-lastnames">Apellidos</label>
+      <input pInputText id="u-lastnames" formControlName="lastnames" maxlength="50" fluid
+        [invalid]="!!(form.controls.lastnames | fieldError)" />
+      @if (form.controls.lastnames | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+
+    <div class="field">
+      <label for="u-email">Correo electrónico</label>
+      <input pInputText id="u-email" type="email" formControlName="email" maxlength="120" fluid
+        [invalid]="!!(form.controls.email | fieldError)" />
+      @if (form.controls.email | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+
+    <div class="field">
+      <label for="u-identification">Identificación</label>
+      <input pInputText id="u-identification" formControlName="identification" maxlength="13" inputmode="numeric" fluid
+        [invalid]="!!(form.controls.identification | fieldError)" />
+      @if (form.controls.identification | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+
+    @if (!isEdit()) {
+      <div class="field">
+        <label for="u-role">Rol</label>
+        <p-select inputId="u-role" formControlName="role" [options]="roleOptions" optionLabel="label" optionValue="value"
+          appendTo="body" fluid />
+      </div>
+    }
+  </form>
+
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+    <p-button label="Guardar" icon="pi pi-check" [loading]="saving()"
+      [disabled]="form.invalid || saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

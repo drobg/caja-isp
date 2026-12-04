@@ -1,0 +1,56 @@
+<p-dialog [header]="isEdit() ? 'Editar servicio' : 'Nuevo servicio'" [(visible)]="visible" [modal]="true" [draggable]="false"
+  [style]="{ width: 'min(40rem, 95vw)' }">
+  @if (isEdit()) {
+    <p-message severity="info" icon="pi pi-info-circle" styleClass="form-message">
+      Un cambio de precio se aplica a los contratos vigentes desde su próximo pago.
+    </p-message>
+  }
+  <form [formGroup]="form" (ngSubmit)="save()" class="form-grid" novalidate>
+    <div class="field field--full">
+      <label for="s-name">Nombre</label>
+      <input pInputText id="s-name" formControlName="name" maxlength="100" fluid [invalid]="!!(form.controls.name | fieldError)" />
+      @if (form.controls.name | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+    <div class="field field--full">
+      <label for="s-description">Descripción</label>
+      <textarea pTextarea id="s-description" formControlName="description" rows="3" maxlength="150" fluid
+        [invalid]="!!(form.controls.description | fieldError)"></textarea>
+      @if (form.controls.description | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+    <div class="field">
+      <label for="s-speed">Velocidad (Mbps)</label>
+      <p-inputnumber inputId="s-speed" formControlName="speedMbps" [min]="1" [max]="100000" [useGrouping]="false" suffix=" Mbps" fluid
+        [invalid]="!!(form.controls.speedMbps | fieldError)" />
+      @if (form.controls.speedMbps | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+    </div>
+    <div class="field">
+      <label for="s-price">Precio mensual</label>
+      <p-iconfield>
+        <p-inputicon styleClass="pi pi-dollar" />
+        <input pInputText appMoney id="s-price" formControlName="price" maxlength="12" fluid
+          [invalid]="!!(form.controls.price | fieldError)" />
+      </p-iconfield>
+      @if (form.controls.price | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+      @else { <small class="field-help">Use punto o coma para los decimales.</small> }
+    </div>
+
+    <fieldset class="field field--full devices">
+      <legend>Equipos incluidos</legend>
+      @for (control of devices.controls; track control; let i = $index) {
+        <div class="devices__row">
+          <input pInputText [formControl]="control" maxlength="50" fluid [attr.aria-label]="'Equipo ' + (i + 1)"
+            placeholder="Ej. Router WiFi 6" [invalid]="!!(control | fieldError)" />
+          <p-button icon="pi pi-trash" [text]="true" severity="danger" [ariaLabel]="'Quitar equipo ' + (i + 1)"
+            [disabled]="devices.length === 1" (onClick)="removeDevice(i)" />
+        </div>
+        @if (control | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+      }
+      @if (devices | fieldError; as m) { <small class="field-error">{{ m }}</small> }
+      <p-button label="Agregar equipo" icon="pi pi-plus" size="small" [text]="true" (onClick)="addDevice()" />
+    </fieldset>
+  </form>
+  <ng-template #footer>
+    <p-button label="Cancelar" severity="secondary" [text]="true" (onClick)="visible.set(false)" />
+    <p-button label="Guardar" icon="pi pi-check" [loading]="saving()" [disabled]="form.invalid || saving()" (onClick)="save()" />
+  </ng-template>
+</p-dialog>

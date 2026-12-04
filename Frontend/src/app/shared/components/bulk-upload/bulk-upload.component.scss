@@ -1,0 +1,58 @@
+.bulk__columns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.35rem;
+  align-items: center;
+  margin: 0 0 1rem;
+  font-size: 0.9rem;
+
+  code {
+    padding: 0.1rem 0.4rem;
+    border-radius: 4px;
+    background: var(--p-surface-100);
+  }
+}
+
+.bulk__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+}
+
+:host ::ng-deep .bulk__spinner {
+  width: 2rem;
+  height: 2rem;
+}
+
+.bulk__summary {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 0.75rem;
+  margin-bottom: 1rem;
+
+  div {
+    display: grid;
+    padding: 0.75rem 1rem;
+    border: 1px solid var(--p-content-border-color);
+    border-radius: var(--p-border-radius-md);
+  }
+
+  span {
+    font-size: 0.8rem;
+    color: var(--p-text-muted-color);
+  }
+
+  strong {
+    font-size: 1.5rem;
+  }
+
+  .is-ok strong {
+    color: var(--p-green-600);
+  }
+
+  .is-error strong {
+    color: var(--p-red-600);
+  }
+}

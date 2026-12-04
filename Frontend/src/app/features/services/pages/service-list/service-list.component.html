@@ -1,0 +1,59 @@
+<section class="page">
+  <header class="page-header">
+    <div>
+      <h1>Servicios</h1>
+      <p class="page-subtitle">Planes de internet que se ofrecen en los contratos, con sus equipos.</p>
+    </div>
+    <p-button label="Nuevo servicio" icon="pi pi-plus" (onClick)="openCreate()" />
+  </header>
+
+  <p-card>
+    <p-table #table [value]="items()" [loading]="loading()" [paginator]="true" [rows]="10" dataKey="id"
+      [globalFilterFields]="['name', 'description']" [tableStyle]="{ 'min-width': '50rem' }">
+      <ng-template #caption>
+        <div class="filters">
+          <p-iconfield>
+            <p-inputicon styleClass="pi pi-search" />
+            <input pInputText type="search" placeholder="Buscar servicio" aria-label="Buscar servicio"
+              (input)="table.filterGlobal($any($event.target).value, 'contains')" />
+          </p-iconfield>
+        </div>
+      </ng-template>
+      <ng-template #header>
+        <tr>
+          <th pSortableColumn="name">Servicio <p-sortIcon field="name" /></th>
+          <th pSortableColumn="speedMbps">Velocidad <p-sortIcon field="speedMbps" /></th>
+          <th pSortableColumn="price">Precio <p-sortIcon field="price" /></th>
+          <th>Equipos</th>
+          <th class="actions-col">Acciones</th>
+        </tr>
+      </ng-template>
+      <ng-template #body let-item>
+        <tr>
+          <td>
+            <strong>{{ item.name }}</strong>
+            <div class="muted">{{ item.description }}</div>
+          </td>
+          <td>{{ item.speedMbps }} Mbps</td>
+          <td>{{ item.price | money }}</td>
+          <td>
+            <div class="chips">
+              @for (device of item.devices; track $index) {
+                <p-tag [value]="device" severity="secondary" />
+              }
+            </div>
+          </td>
+          <td class="actions-col">
+            <p-button icon="pi pi-pencil" [rounded]="true" [text]="true" pTooltip="Editar" ariaLabel="Editar" (onClick)="openEdit(item)" />
+            <p-button icon="pi pi-trash" [rounded]="true" [text]="true" severity="danger" pTooltip="Eliminar" ariaLabel="Eliminar" (onClick)="remove(item)" />
+          </td>
+        </tr>
+      </ng-template>
+      <ng-template #emptymessage>
+        <tr><td colspan="5" class="empty-row">No hay servicios registrados.</td></tr>
+      </ng-template>
+    </p-table>
+  </p-card>
+</section>
+
+<app-service-form-dialog [(visible)]="formVisible" [item]="editing()" (saved)="load()" />
