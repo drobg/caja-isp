@@ -21,6 +21,18 @@ public class Contract : AuditableEntity
 
     private Contract() { }
 
+    /// <summary>
+    /// Contratación para un cliente (nuevo o existente). Recibe la entidad para que EF resuelva la FK
+    /// cuando el cliente se registra en la misma operación (aún sin Id).
+    /// </summary>
+    public static Contract Create(Client client, int serviceId, int paymentMethodId, DateTime startDate, DateTime endDate)
+    {
+        if (!client.IsActive) throw new DomainException("El cliente está inactivo; actívelo antes de contratar.");
+        var contract = Create(client.Id, serviceId, paymentMethodId, startDate, endDate);
+        contract.Client = client;
+        return contract;
+    }
+
     public static Contract Create(int clientId, int serviceId, int paymentMethodId, DateTime startDate, DateTime endDate)
     {
         if (endDate <= startDate) throw new DomainException("La fecha fin del contrato debe ser posterior a la fecha de inicio.");

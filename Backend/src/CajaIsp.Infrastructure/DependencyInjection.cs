@@ -53,6 +53,10 @@ public static class DependencyInjection
         services.AddScoped<ICashSessionRepository, CashSessionRepository>();
         services.AddScoped<IMenuRepository, MenuRepository>();
         services.AddScoped<ICashRepository, CashRepository>();
+        services.AddScoped<IClientRepository, ClientRepository>();
+        services.AddScoped<IContractRepository, ContractRepository>();
+        services.AddScoped<ICatalogRepository, CatalogRepository>();
+        services.AddScoped<ITurnRepository, TurnRepository>();
 
         // Carga masiva (.xlsx / .csv).
         services.AddSingleton<ITabularFileReader, TabularFileReader>();

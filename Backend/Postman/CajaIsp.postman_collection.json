@@ -506,6 +506,467 @@
           }
         }
       ]
+    },
+    {
+      "name": "Catalogs",
+      "description": "Catálogos de solo lectura (cualquier usuario autenticado).",
+      "item": [
+        {
+          "name": "Servicios",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/catalogs/services"
+          }
+        },
+        {
+          "name": "Servicio por id",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/catalogs/services/1"
+          }
+        },
+        {
+          "name": "Formas de pago",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/catalogs/payment-methods"
+          }
+        },
+        {
+          "name": "Tipos de atención",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/catalogs/attention-types"
+          }
+        },
+        {
+          "name": "Estados de contrato",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/catalogs/contract-statuses"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Clients",
+      "description": "Solo CAJERO (inicie sesión como cajero01). Identificación única: 409 si se repite. Desactivar/eliminar con contratos vigentes → 409.",
+      "item": [
+        {
+          "name": "Listar clientes",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clients?page=1&pageSize=10&search="
+          }
+        },
+        {
+          "name": "Buscar por identificación",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clients/by-identification/{{clientIdentification}}",
+            "description": "404 si el cliente no está registrado: entonces se registra."
+          }
+        },
+        {
+          "name": "Registrar cliente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/clients",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": \"María José\",\n  \"lastnames\": \"Andrade Vera\",\n  \"identification\": \"{{clientIdentification}}\",\n  \"email\": \"maria.andrade@correo.com\",\n  \"phoneNumber\": \"0991234567\",\n  \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n  \"referenceAddress\": \"Frente al parque Centenario\"\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set('clientId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Registrar cliente - identificación duplicada (409)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/clients",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": \"María José\",\n  \"lastnames\": \"Andrade Vera\",\n  \"identification\": \"{{clientIdentification}}\",\n  \"email\": \"maria.andrade@correo.com\",\n  \"phoneNumber\": \"0991234567\",\n  \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n  \"referenceAddress\": \"Frente al parque Centenario\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar cliente - datos inválidos (400)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/clients",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": \"\",\n  \"lastnames\": \"\",\n  \"identification\": \"12AB\",\n  \"email\": \"no-es-correo\",\n  \"phoneNumber\": \"0812345678\",\n  \"address\": \"corta\",\n  \"referenceAddress\": \"corta\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Obtener cliente",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Actualizar cliente",
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/clients/{{clientId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": \"María José\",\n  \"lastnames\": \"Andrade Vera\",\n  \"email\": \"maria.andrade@correo.com\",\n  \"phoneNumber\": \"0987654321\",\n  \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n  \"referenceAddress\": \"Frente al parque Centenario\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar estado",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/clients/{{clientId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": false\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar cliente - lógico",
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/clients/{{clientId}}"
+          }
+        },
+        {
+          "name": "Carga masiva .csv/.xlsx",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/clients/bulk",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "file",
+                  "type": "file",
+                  "src": ""
+                }
+              ]
+            },
+            "description": "Columnas: names, lastnames, identification, email, phonenumber, address, referenceaddress. Responde {total, inserted, errors:[{row, message}]}."
+          }
+        },
+        {
+          "name": "Plantilla CSV de carga masiva",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clients/bulk/template"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Contracts",
+      "description": "Operaciones: CAJERO con caja abierta (Cashes → Abrir caja); sin caja abierta → 409. ADMIN/GESTOR solo consultan.",
+      "item": [
+        {
+          "name": "Contratar servicio - cliente existente",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"serviceId\": 1,\n  \"paymentMethodId\": 1,\n  \"months\": 12\n}"
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set('contractId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Contratar servicio - cliente nuevo",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"names\": \"María José\",\n    \"lastnames\": \"Andrade Vera\",\n    \"identification\": \"0923456789\",\n    \"email\": \"carlos.mendoza@correo.com\",\n    \"phoneNumber\": \"0991234567\",\n    \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n    \"referenceAddress\": \"Frente al parque Centenario\"\n  },\n  \"serviceId\": 2,\n  \"paymentMethodId\": 2\n}"
+            },
+            "description": "Registra el cliente y el contrato en una sola operación. 409 si la identificación ya existe (use clientId)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set('contractId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Listar contratos",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/contracts?page=1&pageSize=10&identification=&status=VIG"
+          }
+        },
+        {
+          "name": "Obtener contrato",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}"
+          }
+        },
+        {
+          "name": "Registrar pago",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/payments",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": null\n}"
+            },
+            "description": "Sin amount se cobra el precio del servicio."
+          }
+        },
+        {
+          "name": "Pagos del contrato",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/payments"
+          }
+        },
+        {
+          "name": "Cambiar forma de pago",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/change-payment-method",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"paymentMethodId\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Cambiar servicio (SUS → nuevo REN)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/change-service",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"serviceId\": 3\n}"
+            },
+            "description": "El contrato actual queda SUS y se devuelve el nuevo en REN con la misma fecha fin (se guarda su id)."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
+                  "if (pm.response.code === 200) { pm.environment.set('contractId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancelar contrato",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts/{{contractId}}/cancel"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Turns",
+      "description": "GESTOR crea/reasigna/anula turnos (inicie sesión como gestor01). CAJERO con caja abierta ve su cola, llama y atiende (403 si el turno es de otra caja).",
+      "item": [
+        {
+          "name": "Crear turno (GESTOR)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turns",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attentionTypeId\": \"PS\",\n  \"cashId\": {{cashId}}\n}"
+            },
+            "description": "Código generado por sp_generate_turn_code: PS0001, PS0002..."
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
+                  "if (pm.response.code === 201) { pm.environment.set('turnId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Turnos del día (ADMIN/GESTOR)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turns?page=1&pageSize=20&cashId=&status=&attentionType="
+          }
+        },
+        {
+          "name": "Obtener turno",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turns/{{turnId}}"
+          }
+        },
+        {
+          "name": "Reasignar a otra caja (GESTOR)",
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/turns/{{turnId}}/cash",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"cashId\": 2\n}"
+            }
+          }
+        },
+        {
+          "name": "Cola de mi caja (CAJERO)",
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/turns/queue"
+          }
+        },
+        {
+          "name": "Llamar turno (CAJERO)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turns/{{turnId}}/call"
+          }
+        },
+        {
+          "name": "Atender turno (CAJERO)",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turns/{{turnId}}/attend",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}}\n}"
+            }
+          }
+        },
+        {
+          "name": "Anular turno",
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turns/{{turnId}}/cancel"
+          }
+        }
+      ]
     }
   ]
 }

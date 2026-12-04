@@ -5,13 +5,13 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 
 ## Contexto de negocio
 - [x] Cada caja: máximo 2 usuarios asignados; no pueden operar la caja al mismo tiempo
-- [ ] Roles: administradores, gestores, cajeros, clientes
+- [x] Roles: administradores, gestores, cajeros, clientes
 - [x] Admin crea gestores y cajeros
-- [ ] Gestor asigna cajeros a cajas y asigna turnos por caja
-- [ ] Cajero maneja turnos y registra clientes; si el cliente existe se busca por identificación
-- [ ] Procesos de cajero: contratar servicio (datos personales + servicio + forma de pago), pagos, cambio de servicio, cambio de forma de pago, cancelación de contrato
-- [ ] Cliente se registra una sola vez (validado por identificación); datos: nombres, apellidos, identificación, correo, teléfono, dirección, referencia
-- [ ] Servicio: nombre, descripción, equipos, velocidad (Mbps), precio
+- [x] Gestor asigna cajeros a cajas y asigna turnos por caja
+- [x] Cajero maneja turnos y registra clientes; si el cliente existe se busca por identificación
+- [x] Procesos de cajero: contratar servicio (datos personales + servicio + forma de pago), pagos, cambio de servicio, cambio de forma de pago, cancelación de contrato
+- [x] Cliente se registra una sola vez (validado por identificación); datos: nombres, apellidos, identificación, correo, teléfono, dirección, referencia
+- [x] Servicio: nombre, descripción, equipos, velocidad (Mbps), precio
 
 ## Backend — API REST
 ### 1. CRUD usuarios
@@ -23,17 +23,17 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [x] Password: ≥1 número, ≥1 mayúscula, 8–30 caracteres
 - [x] Password, identificación y correo de usuarios **encriptados en BD**
 ### 2. CRUD clientes
-- [ ] Identificación 10–13, solo números
-- [ ] Dirección 20–100
-- [ ] Referencia 20–100
-- [ ] Teléfono ≥10 dígitos, solo números, empieza con 09
+- [x] Identificación 10–13, solo números
+- [x] Dirección 20–100
+- [x] Referencia 20–100
+- [x] Teléfono ≥10 dígitos, solo números, empieza con 09
 ### 3. CRUD turnos
-- [ ] Descripción de 6 caracteres: 2 letras mayúsculas + 4 números
-- [ ] Prefijo según tipo de atención (AC0001 atención al cliente, PS0001 pago de servicio)
+- [x] Descripción de 6 caracteres: 2 letras mayúsculas + 4 números
+- [x] Prefijo según tipo de atención (AC0001 atención al cliente, PS0001 pago de servicio)
 ### 4. CRUD contrato
-- [ ] Cambio de servicio: contrato pasa a SUS, nuevo registro con estado de renovación, fecha fin se mantiene
-- [ ] Cancelación: actualiza estado y fecha fin
-- [ ] Cambio de forma de pago
+- [x] Cambio de servicio: contrato pasa a SUS, nuevo registro con estado de renovación, fecha fin se mantiene
+- [x] Cancelación: actualiza estado y fecha fin
+- [x] Cambio de forma de pago
 ### Notas técnicas
 - [x] DDD u Onion
 - [x] Eliminaciones lógicas
