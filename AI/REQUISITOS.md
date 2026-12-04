@@ -35,10 +35,10 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [ ] Cancelación: actualiza estado y fecha fin
 - [ ] Cambio de forma de pago
 ### Notas técnicas
-- [ ] DDD u Onion
+- [x] DDD u Onion
 - [ ] Eliminaciones lógicas
 - [ ] Swagger
-- [ ] Entity Framework o Dapper
+- [x] Entity Framework o Dapper
 - [ ] (OBL) JWT con claims encriptadas
 - [ ] (OBL) Al menos 1 stored procedure o función
 

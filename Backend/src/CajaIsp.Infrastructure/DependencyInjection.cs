@@ -1,0 +1,53 @@
+using CajaIsp.Application.Common.Security;
+using CajaIsp.Domain.Common;
+using CajaIsp.Infrastructure.Security;
+using CajaIsp.Infrastructure.Persistence;
+using CajaIsp.Infrastructure.Persistence.Interceptors;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Diagnostics;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace CajaIsp.Infrastructure;
+
+public static class DependencyInjection
+{
+    public static IServiceCollection AddInfrastructure(this IServiceCollection services, IConfiguration configuration)
+    {
+        var connectionString = configuration.GetConnectionString("Default")
+            ?? throw new InvalidOperationException("Falta la cadena de conexión 'ConnectionStrings:Default'.");
+
+        services.AddSingleton(TimeProvider.System);
+
+        // Seguridad: claves desde configuración. Se validan al arrancar (fallo inmediato si faltan o son inválidas).
+        services.AddOptions<EncryptionOptions>()
+            .Bind(configuration.GetSection(EncryptionOptions.SectionName))
+            .Validate(o => TryDecode(o.Key) && TryDecode(o.HmacKey),
+                "Encryption:Key y Encryption:HmacKey son obligatorias: 32 bytes en base64 cada una.")
+            .Validate(o => o.Key != o.HmacKey, "Encryption:Key y Encryption:HmacKey deben ser distintas.")
+            .ValidateOnStart();
+        services.AddOptions<SeedOptions>().Bind(configuration.GetSection(SeedOptions.SectionName));
+        services.AddSingleton<IFieldEncryptor, AesGcmFieldEncryptor>();
+        services.AddSingleton<ISensitiveDataHasher, HmacSensitiveDataHasher>();
+        services.AddSingleton<IPasswordHasher, BCryptPasswordHasher>();
+        services.AddScoped<AuditSaveChangesInterceptor>();
+
+        services.AddDbContext<CajaIspDbContext>((sp, options) =>
+        {
+            options.UseSqlServer(connectionString, sql => sql.EnableRetryOnFailure(5));
+            options.AddInterceptors(sp.GetRequiredService<AuditSaveChangesInterceptor>());
+            // Las navegaciones requeridas hacia entidades con filtro de eliminación lógica son intencionales.
+            options.ConfigureWarnings(w => w.Ignore(CoreEventId.PossibleIncorrectRequiredNavigationWithQueryFilterInteractionWarning));
+        });
+        services.AddScoped<IUnitOfWork>(sp => sp.GetRequiredService<CajaIspDbContext>());
+
+        return services;
+    }
+
+    private static bool TryDecode(string? base64)
+    {
+        if (string.IsNullOrWhiteSpace(base64)) return false;
+        var buffer = new byte[64];
+        return Convert.TryFromBase64String(base64, buffer, out var written) && written == 32;
+    }
+}

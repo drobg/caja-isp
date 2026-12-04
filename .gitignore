@@ -1,0 +1,22 @@
+# .NET
+bin/
+obj/
+*.user
+.vs/
+TestResults/
+logs/
+
+# Node / Angular
+node_modules/
+dist/
+.angular/
+
+# Entorno y secretos
+.env
+*.pfx
+
+# Editor / SO
+.idea/
+.vscode/*
+!.vscode/extensions.json
+.DS_Store
