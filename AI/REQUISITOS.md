@@ -74,5 +74,5 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [ ] Repositorio con carpetas `Backend` y `Frontend`
 - [ ] (OBL) README.md de cada proyecto
 - [x] Script de stored procedures/funciones (`Backend/Database/`)
-- [ ] Colección Postman con CRUD de cada tabla + registro de usuarios + login
+- [x] Colección Postman con CRUD de cada tabla + registro de usuarios + login
 - [ ] Primer commit al iniciar y último commit al terminar

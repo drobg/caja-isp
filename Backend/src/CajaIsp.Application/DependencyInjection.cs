@@ -3,6 +3,7 @@ using CajaIsp.Application.Cashes;
 using CajaIsp.Application.Catalogs;
 using CajaIsp.Application.Clients;
 using CajaIsp.Application.Contracts;
+using CajaIsp.Application.Dashboard;
 using CajaIsp.Application.Menus;
 using CajaIsp.Application.Turns;
 using CajaIsp.Application.Users;
@@ -36,6 +37,7 @@ public static class DependencyInjection
         services.AddScoped<IClientBulkService, ClientBulkService>();
         services.AddScoped<IContractService, ContractService>();
         services.AddScoped<ITurnService, TurnService>();
+        services.AddScoped<IDashboardService, DashboardService>();
         return services;
     }
 }

@@ -1,5 +1,6 @@
 using CajaIsp.Application.Auth;
 using CajaIsp.Application.Common.Import;
+using CajaIsp.Application.Dashboard;
 using CajaIsp.Application.Common.Security;
 using CajaIsp.Domain.Common;
 using CajaIsp.Domain.Repositories;
@@ -9,6 +10,7 @@ using CajaIsp.Infrastructure.Repositories;
 using CajaIsp.Infrastructure.Security;
 using CajaIsp.Infrastructure.Persistence;
 using CajaIsp.Infrastructure.Persistence.Interceptors;
+using CajaIsp.Infrastructure.Queries;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Diagnostics;
 using Microsoft.Extensions.Configuration;
@@ -57,6 +59,9 @@ public static class DependencyInjection
         services.AddScoped<IContractRepository, ContractRepository>();
         services.AddScoped<ICatalogRepository, CatalogRepository>();
         services.AddScoped<ITurnRepository, TurnRepository>();
+
+        // Indicadores (función y SP de SQL Server).
+        services.AddScoped<IDashboardQueries, DashboardQueries>();
 
         // Carga masiva (.xlsx / .csv).
         services.AddSingleton<ITabularFileReader, TabularFileReader>();

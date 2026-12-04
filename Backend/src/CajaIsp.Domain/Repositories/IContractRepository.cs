@@ -29,4 +29,12 @@ public interface ICatalogRepository
     Task<IReadOnlyList<AttentionType>> GetAttentionTypesAsync(CancellationToken ct = default);
     Task<bool> AttentionTypeExistsAsync(string id, CancellationToken ct = default);
     Task<IReadOnlyList<ContractStatus>> GetContractStatusesAsync(CancellationToken ct = default);
+
+    // Mantenimiento de servicios (ADMIN).
+    Task<bool> ServiceNameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default);
+
+    /// <summary>true si algún contrato vigente (VIG o REN) usa el servicio.</summary>
+    Task<bool> ServiceHasCurrentContractsAsync(int serviceId, CancellationToken ct = default);
+
+    void AddService(Service service);
 }

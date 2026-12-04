@@ -65,4 +65,13 @@ public sealed class CatalogRepository(CajaIspDbContext db) : ICatalogRepository
 
     public async Task<IReadOnlyList<ContractStatus>> GetContractStatusesAsync(CancellationToken ct = default) =>
         await db.ContractStatuses.AsNoTracking().OrderBy(s => s.Id).ToListAsync(ct);
+
+    public Task<bool> ServiceNameExistsAsync(string name, int? excludeId = null, CancellationToken ct = default) =>
+        db.Services.AnyAsync(s => s.Name == name && (excludeId == null || s.Id != excludeId), ct);
+
+    public Task<bool> ServiceHasCurrentContractsAsync(int serviceId, CancellationToken ct = default) =>
+        db.Contracts.AnyAsync(c => c.ServiceId == serviceId
+            && (c.StatusId == ContractStatuses.Active || c.StatusId == ContractStatuses.Renewal), ct);
+
+    public void AddService(Service service) => db.Services.Add(service);
 }

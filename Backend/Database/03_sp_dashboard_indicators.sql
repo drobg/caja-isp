@@ -63,8 +63,15 @@ BEGIN
     SELECT 'PERIODO', N'Turnos asignados',  COUNT(*) FROM dbo.turn WHERE is_deleted = 0 AND [date] >= @fromUtc AND [date] < @toUtc
     UNION ALL SELECT 'PERIODO', N'Turnos atendidos', COUNT(*) FROM dbo.turn WHERE is_deleted = 0 AND status = 'ATE' AND attended_at >= @fromUtc AND attended_at < @toUtc
     UNION ALL SELECT 'PERIODO', N'Turnos pendientes', COUNT(*) FROM dbo.turn WHERE is_deleted = 0 AND status IN ('PEN', 'LLA') AND [date] >= @fromUtc AND [date] < @toUtc
-    UNION ALL SELECT 'PERIODO', N'Contratos nuevos', COUNT(*) FROM dbo.contract WHERE is_deleted = 0 AND statuscontract_statusid <> 'REN' AND created_at >= @fromUtc AND created_at < @toUtc
-    UNION ALL SELECT 'PERIODO', N'Cambios de servicio', COUNT(*) FROM dbo.contract WHERE is_deleted = 0 AND statuscontract_statusid = 'REN' AND created_at >= @fromUtc AND created_at < @toUtc
+    -- Un contrato REN puede cancelarse luego (pasa a CAN), así que el estado actual no sirve para saber su origen.
+    -- SUS es un estado final y cada cambio de servicio genera exactamente uno: el contrato sustituido se actualiza
+    -- a SUS en el mismo guardado en que se crea el REN. Por eso:
+    --   cambios de servicio = contratos SUS actualizados en el periodo
+    --   contratos nuevos    = contratos creados en el periodo - renovaciones creadas en el periodo (= cambios)
+    UNION ALL SELECT 'PERIODO', N'Contratos nuevos',
+              (SELECT COUNT(*) FROM dbo.contract WHERE is_deleted = 0 AND created_at >= @fromUtc AND created_at < @toUtc)
+            - (SELECT COUNT(*) FROM dbo.contract WHERE is_deleted = 0 AND statuscontract_statusid = 'SUS' AND updated_at >= @fromUtc AND updated_at < @toUtc)
+    UNION ALL SELECT 'PERIODO', N'Cambios de servicio', COUNT(*) FROM dbo.contract WHERE is_deleted = 0 AND statuscontract_statusid = 'SUS' AND updated_at >= @fromUtc AND updated_at < @toUtc
     UNION ALL SELECT 'PERIODO', N'Contratos cancelados', COUNT(*) FROM dbo.contract WHERE is_deleted = 0 AND statuscontract_statusid = 'CAN' AND enddate >= @fromUtc AND enddate < @toUtc
     UNION ALL SELECT 'PERIODO', N'Pagos registrados', COUNT(*) FROM dbo.payments WHERE is_deleted = 0 AND paymentdate >= @fromUtc AND paymentdate < @toUtc
     UNION ALL SELECT 'PERIODO', N'Monto recaudado', ISNULL(SUM(amount), 0) FROM dbo.payments WHERE is_deleted = 0 AND paymentdate >= @fromUtc AND paymentdate < @toUtc;

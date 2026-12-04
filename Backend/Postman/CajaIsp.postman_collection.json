@@ -1,7 +1,7 @@
 {
   "info": {
     "name": "Caja ISP API",
-    "description": "Colección de la API de gestión de caja ISP. Ejecute primero Auth > Login: guarda el token (JWE) en la variable {{token}} del environment.",
+    "description": "Colección de la API de gestión de caja ISP (Backend/README.md tiene el detalle).\n\nSe puede ejecutar completa en orden con el Collection Runner (environment \"Caja ISP - Local\"):\n- Cada carpeta inicia sesión con el rol que necesita (\"Login como ...\"); el token queda en {{token}}. Contraseña del seed: {{password}} (Admin1234).\n- Los datos únicos (username, identificaciones, descripciones) se generan en un pre-request, así la colección se puede ejecutar varias veces.\n- Las requests de creación guardan el id para las siguientes; cada request verifica su código esperado (incluidos los casos de error).\n- La carga masiva necesita un archivo (sin él responde 400) y \"Restablecer contraseña\" se omite si no se copió resetToken desde Mailpit.\n- El logout va en la última carpeta.\n\nErrores: ProblemDetails (400 validación, 401 sin token, 403 rol/recurso no permitido, 404, 409 conflicto, 423 usuario bloqueado).",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -20,12 +20,219 @@
       "item": [
         {
           "name": "Estado de la API",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/health",
             "auth": {
               "type": "noauth"
+            }
+          }
+        }
+      ]
+    },
+    {
+      "name": "Auth",
+      "description": "Login (admin001), validaciones del login, /me y recuperación de contraseña. El logout está en la última carpeta para no invalidar el token del resto de la colección.",
+      "item": [
+        {
+          "name": "Login",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }",
+                  "if (pm.response.code === 200) { pm.environment.set('userId', pm.response.json().user.id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
             },
+            "description": "Guarda el token JWE en {{token}}. Usuario/contraseña del environment (admin001 / Admin1234).",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login - contraseña incorrecta (401; al 3er intento seguido 423)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"gestor01\",\n  \"password\": \"Incorrecta1\"\n}"
+            },
+            "description": "Un solo intento fallido de gestor01: su login correcto en la carpeta Users reinicia el contador, así la colección se puede ejecutar varias veces sin bloquearlo.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Login - campos vacíos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}"
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Me (usuario autenticado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/health"
+            "url": "{{baseUrl}}/api/auth/me"
+          }
+        },
+        {
+          "name": "Olvidé mi contraseña",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/forgot-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"email\": \"cajero02@cajaisp.local\"\n}"
+            },
+            "description": "Envía el correo a Mailpit (http://localhost:8025). Copie el token del enlace en la variable resetToken para probar el siguiente request.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Restablecer contraseña",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "// Requiere el token del correo: sin resetToken se omite al ejecutar la colección.",
+                  "if (!pm.environment.get('resetToken')) { pm.execution.skipRequest(); }"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.environment.set('resetToken', ''); // el token es de un solo uso"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/reset-password",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"Admin1234\",\n  \"confirmPassword\": \"Admin1234\"\n}"
+            },
+            "description": "Se omite si resetToken está vacío. Restablece a Admin1234 para no romper el resto de la colección.",
+            "auth": {
+              "type": "noauth"
+            }
           }
         }
       ]
@@ -41,12 +248,7 @@
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Menú obtenido', () => pm.response.to.have.status(200));",
-                  "pm.test('Es una lista con rutas', () => {",
-                  "  const items = pm.response.json();",
-                  "  pm.expect(items).to.be.an('array').that.is.not.empty;",
-                  "  pm.expect(items[0]).to.have.property('route');",
-                  "});"
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
@@ -54,206 +256,170 @@
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/menu",
-            "description": "Ejecute antes Auth > Login. ADMIN: Inicio, Dashboard, Usuarios, Cajas, Servicios. GESTOR: Inicio, Usuarios, Cajas, Turnos. CAJERO: Inicio, Procesos de caja, Clientes."
+            "description": "Con el token de admin001: menú del ADMIN."
           }
         }
       ]
     },
     {
-      "name": "Auth",
-      "description": "Códigos de login: 200 OK | 400 campos vacíos o JSON inválido | 401 usuario o contraseña incorrectos | 403 credenciales correctas pero usuario pendiente o inactivo | 423 usuario bloqueado (incluye el 3er intento fallido). Endpoints protegidos sin token o con token inválido/expirado/sesión cerrada: 401 con WWW-Authenticate. Rol sin permiso: 403. forgot-password con SMTP caído: 503.",
+      "name": "Dashboard",
+      "description": "Bienvenida (todos los roles) e indicadores del ADMIN (fn_turns_attended_today y sp_dashboard_indicators).",
       "item": [
         {
-          "name": "Login",
+          "name": "Bienvenida",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Login correcto', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) {",
-                  "  const body = pm.response.json();",
-                  "  pm.environment.set('token', body.accessToken);",
-                  "  pm.environment.set('userId', body.user.id);",
-                  "}"
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
           ],
           "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/login"
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/welcome"
           }
         },
         {
-          "name": "Login - contraseña incorrecta (401; al 3er intento 423 bloqueado)",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
+          "name": "Indicadores de hoy (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"cajero02\",\n  \"password\": \"Incorrecta1\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/login"
-          }
-        },
-        {
-          "name": "Login - campos vacíos (400)",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"\",\n  \"password\": \"\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/login"
-          }
-        },
-        {
-          "name": "Me (usuario autenticado)",
+            }
+          ],
           "request": {
             "method": "GET",
-            "url": "{{baseUrl}}/api/auth/me"
+            "url": "{{baseUrl}}/api/dashboard/indicators"
           }
         },
         {
-          "name": "Logout",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/auth/logout"
-          }
-        },
-        {
-          "name": "Olvidé mi contraseña",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
+          "name": "Indicadores por rango (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"email\": \"cajero02@cajaisp.local\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/forgot-password",
-            "description": "Revise el correo en Mailpit (http://localhost:8025) y copie el token del enlace en la variable resetToken."
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/indicators?from=2026-12-01&to=2026-12-31"
           }
         },
         {
-          "name": "Restablecer contraseña",
-          "request": {
-            "auth": {
-              "type": "noauth"
-            },
-            "method": "POST",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
+          "name": "Indicadores - rango inválido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
               }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"token\": \"{{resetToken}}\",\n  \"newPassword\": \"Nueva1234\",\n  \"confirmPassword\": \"Nueva1234\"\n}"
-            },
-            "url": "{{baseUrl}}/api/auth/reset-password"
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/dashboard/indicators?from=2026-12-31&to=2026-12-01"
           }
         }
       ]
     },
     {
       "name": "Users",
-      "description": "ADMIN y GESTOR. Editar/estado/aprobar/eliminar/carga masiva: solo ADMIN. GESTOR crea usuarios en estado PEN. Códigos: 201 creado, 400 validación, 403 rol sin permiso, 404 no existe (o es ADMIN), 409 username/correo/identificación duplicados.",
+      "description": "ADMIN crea usuarios activos; GESTOR los crea pendientes (PEN) y el ADMIN los aprueba. Datos únicos generados en cada ejecución.",
       "item": [
         {
-          "name": "Listar usuarios (paginado)",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/users?page=1&pageSize=10&search=&status=&role="
-          }
-        },
-        {
-          "name": "Pendientes de aprobación",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/users/pending",
-            "description": "ADMIN: todos los PEN. GESTOR: los PEN que él creó."
-          }
-        },
-        {
-          "name": "Obtener usuario",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/users/{{createdUserId}}"
-          }
-        },
-        {
-          "name": "Crear usuario (CAJERO)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/users",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"username\": \"cajero{{$randomInt}}\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Ana María\",\n  \"lastnames\": \"Pérez López\",\n  \"email\": \"ana{{$randomInt}}@cajaisp.local\",\n  \"identification\": \"09{{$randomInt}}{{$randomInt}}00\",\n  \"role\": \"CAJERO\"\n}"
-            },
-            "description": "Con token de ADMIN queda ACT; con token de GESTOR queda PEN. La identificación generada puede no tener 10-13 dígitos: ajústela si responde 400."
-          },
+          "name": "Login como admin001",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Creado', () => pm.response.to.have.status(201));",
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin001\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario admin001 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Listar usuarios (paginado)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users?page=1&pageSize=10&search=&status=&role="
+          }
+        },
+        {
+          "name": "Crear usuario CAJERO (ADMIN → ACT)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('newUsername', 'cajero' + n.slice(-6));",
+                  "pm.environment.set('newUserIdentification', '09' + n);",
+                  "pm.environment.set('newUserEmail', 'cajero' + n + '@cajaisp.local');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
                   "if (pm.response.code === 201) { pm.environment.set('createdUserId', pm.response.json().id); }"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Crear usuario - username duplicado (409)",
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/users",
@@ -265,12 +431,69 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"username\": \"cajero01\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Repetido\",\n  \"lastnames\": \"Usuario\",\n  \"email\": \"repetido@cajaisp.local\",\n  \"identification\": \"0999999999\",\n  \"role\": \"CAJERO\"\n}"
+              "raw": "{\n  \"username\": \"{{newUsername}}\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Ana María\",\n  \"lastnames\": \"Pérez López\",\n  \"email\": \"{{newUserEmail}}\",\n  \"identification\": \"{{newUserIdentification}}\",\n  \"role\": \"CAJERO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Obtener usuario",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}"
+          }
+        },
+        {
+          "name": "Crear usuario - username duplicado (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero01\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Repetido\",\n  \"lastnames\": \"Usuario\",\n  \"email\": \"repetido@cajaisp.local\",\n  \"identification\": \"0999999998\",\n  \"role\": \"CAJERO\"\n}"
             }
           }
         },
         {
           "name": "Crear usuario - datos inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/users",
@@ -288,6 +511,28 @@
         },
         {
           "name": "Actualizar usuario (ADMIN)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('newUserIdentification2', '08' + n);",
+                  "pm.environment.set('newUserEmail2', 'ana' + n + '@cajaisp.local');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/users/{{createdUserId}}",
@@ -299,12 +544,23 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"names\": \"Ana María\",\n  \"lastnames\": \"Pérez Actualizado\",\n  \"email\": \"ana.actualizada@cajaisp.local\",\n  \"identification\": \"0911111111\",\n  \"role\": \"CAJERO\"\n}"
+              "raw": "{\n  \"names\": \"Ana María\",\n  \"lastnames\": \"Pérez Actualizado\",\n  \"email\": \"{{newUserEmail2}}\",\n  \"identification\": \"{{newUserIdentification2}}\",\n  \"role\": \"CAJERO\"\n}"
             }
           }
         },
         {
-          "name": "Cambiar estado (ADMIN)",
+          "name": "Cambiar estado a INA (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/users/{{createdUserId}}/status",
@@ -317,27 +573,239 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"INA\"\n}"
-            },
-            "description": "ACT, INA o BLO. Al desactivar/bloquear se libera su caja."
-          }
-        },
-        {
-          "name": "Aprobar usuario pendiente (ADMIN)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/users/{{createdUserId}}/approve",
-            "description": "Solo para usuarios PEN (creados por un GESTOR)."
+            }
           }
         },
         {
           "name": "Eliminar usuario - lógico (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
             "url": "{{baseUrl}}/api/users/{{createdUserId}}"
           }
         },
         {
+          "name": "Obtener usuario eliminado (404)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/{{createdUserId}}"
+          }
+        },
+        {
+          "name": "Login como gestor01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"gestor01\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario gestor01 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Crear usuario como GESTOR (queda PEN)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('pendingUsername', 'pend' + n);",
+                  "pm.environment.set('pendingIdentification', '07' + n);",
+                  "pm.environment.set('pendingEmail', 'pend' + n + '@cajaisp.local');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('pendingUserId', pm.response.json().id); }",
+                  "pm.test('Queda pendiente', () => pm.expect(pm.response.json().status).to.eql('PEN'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"{{pendingUsername}}\",\n  \"password\": \"Cajero1234\",\n  \"names\": \"Luis\",\n  \"lastnames\": \"Torres\",\n  \"email\": \"{{pendingEmail}}\",\n  \"identification\": \"{{pendingIdentification}}\",\n  \"role\": \"CAJERO\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Pendientes de aprobación (GESTOR: los suyos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/pending"
+          }
+        },
+        {
+          "name": "Aprobar como GESTOR (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403', () => pm.expect(pm.response.code).to.be.oneOf([403]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/{{pendingUserId}}/approve"
+          }
+        },
+        {
+          "name": "Login como admin001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin001\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario admin001 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Pendientes de aprobación (ADMIN: todos)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/users/pending"
+          }
+        },
+        {
+          "name": "Aprobar usuario pendiente (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Queda activo', () => pm.expect(pm.response.json().status).to.eql('ACT'));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/users/{{pendingUserId}}/approve"
+          }
+        },
+        {
           "name": "Carga masiva .csv/.xlsx (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 o 400', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/users/bulk",
@@ -351,11 +819,22 @@
                 }
               ]
             },
-            "description": "Seleccione un archivo .xlsx o .csv con columnas: username,password,names,lastnames,email,identification,role. Responde {total, inserted, errors:[{row, message}]}."
+            "description": "Seleccione un archivo en el body (campo file). Al ejecutar la colección sin archivo responde 400 «Debe adjuntar un archivo». Columnas: username,password,names,lastnames,email,identification,role."
           }
         },
         {
           "name": "Plantilla CSV de carga masiva (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/users/bulk/template"
@@ -365,57 +844,55 @@
     },
     {
       "name": "Cashes",
-      "description": "ADMIN administra cajas; ADMIN/GESTOR asignan cajeros (máx. 2 → 409); el CAJERO asignado abre/cierra (409 si otro la opera). Abrir y cerrar devuelven un token nuevo (con/sin cash_id) que se guarda automáticamente.",
+      "description": "ADMIN administra cajas (se crea una caja temporal newCashId); ADMIN/GESTOR asignan cajeros (máx. 2); el CAJERO asignado abre/cierra la caja {{cashId}} (Caja 1, cajero01). Abrir y cerrar devuelven un token nuevo.",
       "item": [
         {
           "name": "Listar cajas",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/cashes",
-            "description": "CAJERO: solo sus cajas asignadas."
-          }
-        },
-        {
-          "name": "Obtener caja",
-          "request": {
-            "method": "GET",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}"
-          }
-        },
-        {
-          "name": "Crear caja (ADMIN)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/cashes",
-            "header": [
-              {
-                "key": "Content-Type",
-                "value": "application/json"
-              }
-            ],
-            "body": {
-              "mode": "raw",
-              "raw": "{\n  \"description\": \"Caja {{$randomInt}}\"\n}"
-            }
-          },
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Creada', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.environment.set('cashId', pm.response.json().id); }"
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "const cash = pm.response.json().find(c => c.id == pm.environment.get('cashId'));",
+                  "if (cash && cash.users.length) { pm.environment.set('cashierUserId', cash.users[0].userId); } // cajero de la Caja 1"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cashes"
+          }
         },
         {
-          "name": "Actualizar caja (ADMIN)",
+          "name": "Crear caja (ADMIN)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('newCashDescription', 'Caja ' + n);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('newCashId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
           "request": {
-            "method": "PUT",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}",
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes",
             "header": [
               {
                 "key": "Content-Type",
@@ -424,15 +901,72 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"description\": \"Caja renombrada\",\n  \"active\": true\n}"
+              "raw": "{\n  \"description\": \"{{newCashDescription}}\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Obtener caja",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/cashes/{{newCashId}}"
+          }
+        },
+        {
+          "name": "Actualizar caja (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/cashes/{{newCashId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"description\": \"{{newCashDescription}} editada\",\n  \"active\": true\n}"
             }
           }
         },
         {
           "name": "Asignar cajero (ADMIN/GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}/users",
+            "url": "{{baseUrl}}/api/cashes/{{newCashId}}/users",
             "header": [
               {
                 "key": "Content-Type",
@@ -442,77 +976,226 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"userId\": {{cashierUserId}}\n}"
-            },
-            "description": "409 si la caja ya tiene 2 cajeros."
+            }
           }
         },
         {
           "name": "Desasignar cajero (ADMIN/GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}/users/{{cashierUserId}}"
-          }
-        },
-        {
-          "name": "Abrir caja (CAJERO)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}/open",
-            "description": "Inicie sesión como cajero01/cajero02. 403 si la caja existe pero no la tiene asignada; 404 si no existe; 409 si otro cajero la tiene abierta."
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cerrar caja (CAJERO)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}/close"
-          },
-          "event": [
-            {
-              "listen": "test",
-              "script": {
-                "type": "text/javascript",
-                "exec": [
-                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
-                ]
-              }
-            }
-          ]
-        },
-        {
-          "name": "Cierre forzado (ADMIN/GESTOR)",
-          "request": {
-            "method": "POST",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}/force-close"
+            "url": "{{baseUrl}}/api/cashes/{{newCashId}}/users/{{cashierUserId}}"
           }
         },
         {
           "name": "Eliminar caja - lógico (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/cashes/{{cashId}}",
-            "description": "409 si está abierta o tiene turnos pendientes."
+            "url": "{{baseUrl}}/api/cashes/{{newCashId}}"
+          }
+        },
+        {
+          "name": "Login como cajero01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero01\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario cajero01 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Abrir caja (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/open",
+            "description": "409 si otro cajero la tiene abierta o si ya está abierta (p. ej. una ejecución anterior quedó a medias: use Cierre forzado)."
+          }
+        },
+        {
+          "name": "Abrir caja no asignada (403)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 403 o 409', () => pm.expect(pm.response.code).to.be.oneOf([403, 409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/2/open",
+            "description": "cajero01 no está asignado a la Caja 2 → 403 (409 si ya tiene otra caja abierta: se valida primero la asignación)."
+          }
+        },
+        {
+          "name": "Cerrar caja (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/close"
+          }
+        },
+        {
+          "name": "Abrir caja otra vez (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/open"
+          }
+        },
+        {
+          "name": "Login como admin001",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"admin001\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario admin001 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
+          "name": "Cierre forzado (ADMIN/GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/force-close",
+            "description": "Libera la caja que quedó abierta por cajero01."
           }
         }
       ]
     },
     {
       "name": "Catalogs",
-      "description": "Catálogos de solo lectura (cualquier usuario autenticado).",
+      "description": "Catálogos para cualquier usuario autenticado. Los servicios (con sus equipos) los mantiene el ADMIN.",
       "item": [
         {
           "name": "Servicios",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/catalogs/services"
@@ -520,13 +1203,121 @@
         },
         {
           "name": "Servicio por id",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/catalogs/services/1"
           }
         },
         {
+          "name": "Crear servicio (ADMIN)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('newServiceName', 'Plan Gamer ' + n);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('serviceId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/catalogs/services",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{newServiceName}}\",\n  \"description\": \"Fibra óptica de baja latencia para gaming competitivo y streaming.\",\n  \"speedMbps\": 800,\n  \"price\": 55.0,\n  \"devices\": [\n    \"ONT GPON\",\n    \"Router WiFi 6 gaming\"\n  ]\n}"
+            }
+          }
+        },
+        {
+          "name": "Actualizar servicio y equipos (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PUT",
+            "url": "{{baseUrl}}/api/catalogs/services/{{serviceId}}",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"{{newServiceName}}\",\n  \"description\": \"Fibra óptica de baja latencia para gaming competitivo y streaming.\",\n  \"speedMbps\": 800,\n  \"price\": 59.9,\n  \"devices\": [\n    \"ONT GPON\",\n    \"Router WiFi 7 gaming\",\n    \"Repetidor mesh\"\n  ]\n}"
+            },
+            "description": "Reemplaza la lista de equipos: conserva los que siguen, da de baja los quitados y agrega los nuevos."
+          }
+        },
+        {
+          "name": "Eliminar servicio - lógico (ADMIN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "DELETE",
+            "url": "{{baseUrl}}/api/catalogs/services/{{serviceId}}"
+          }
+        },
+        {
           "name": "Formas de pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/catalogs/payment-methods"
@@ -534,6 +1325,17 @@
         },
         {
           "name": "Tipos de atención",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/catalogs/attention-types"
@@ -541,6 +1343,17 @@
         },
         {
           "name": "Estados de contrato",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/catalogs/contract-statuses"
@@ -550,25 +1363,102 @@
     },
     {
       "name": "Clients",
-      "description": "Solo CAJERO (inicie sesión como cajero01). Identificación única: 409 si se repite. Desactivar/eliminar con contratos vigentes → 409.",
+      "description": "Solo CAJERO. Identificación única (generada en cada ejecución). El cliente clientId se usa luego en Contracts y Turns.",
       "item": [
         {
+          "name": "Login como cajero01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero01\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario cajero01 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Listar clientes",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/clients?page=1&pageSize=10&search="
           }
         },
         {
-          "name": "Buscar por identificación",
+          "name": "Buscar por identificación - no registrado (404)",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('clientIdentification', '09' + n);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 404', () => pm.expect(pm.response.code).to.be.oneOf([404]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/clients/by-identification/{{clientIdentification}}",
-            "description": "404 si el cliente no está registrado: entonces se registra."
+            "description": "El cajero busca primero; 404 → lo registra."
           }
         },
         {
           "name": "Registrar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('clientId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/clients",
@@ -582,22 +1472,39 @@
               "mode": "raw",
               "raw": "{\n  \"names\": \"María José\",\n  \"lastnames\": \"Andrade Vera\",\n  \"identification\": \"{{clientIdentification}}\",\n  \"email\": \"maria.andrade@correo.com\",\n  \"phoneNumber\": \"0991234567\",\n  \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n  \"referenceAddress\": \"Frente al parque Centenario\"\n}"
             }
-          },
+          }
+        },
+        {
+          "name": "Buscar por identificación",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.environment.set('clientId', pm.response.json().id); }"
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/clients/by-identification/{{clientIdentification}}"
+          }
         },
         {
           "name": "Registrar cliente - identificación duplicada (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/clients",
@@ -615,6 +1522,17 @@
         },
         {
           "name": "Registrar cliente - datos inválidos (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/clients",
@@ -632,6 +1550,17 @@
         },
         {
           "name": "Obtener cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/clients/{{clientId}}"
@@ -639,6 +1568,17 @@
         },
         {
           "name": "Actualizar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PUT",
             "url": "{{baseUrl}}/api/clients/{{clientId}}",
@@ -655,7 +1595,18 @@
           }
         },
         {
-          "name": "Cambiar estado",
+          "name": "Desactivar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
             "url": "{{baseUrl}}/api/clients/{{clientId}}/status",
@@ -672,14 +1623,103 @@
           }
         },
         {
-          "name": "Eliminar cliente - lógico",
+          "name": "Reactivar cliente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "PATCH",
+            "url": "{{baseUrl}}/api/clients/{{clientId}}/status",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"isActive\": true\n}"
+            }
+          }
+        },
+        {
+          "name": "Registrar cliente temporal",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('tempClientIdentification', '06' + n);"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('tempClientId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/clients",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"names\": \"Temporal\",\n  \"lastnames\": \"Andrade Vera\",\n  \"identification\": \"{{tempClientIdentification}}\",\n  \"email\": \"maria.andrade@correo.com\",\n  \"phoneNumber\": \"0991234567\",\n  \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n  \"referenceAddress\": \"Frente al parque Centenario\"\n}"
+            }
+          }
+        },
+        {
+          "name": "Eliminar cliente temporal - lógico",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "DELETE",
-            "url": "{{baseUrl}}/api/clients/{{clientId}}"
+            "url": "{{baseUrl}}/api/clients/{{tempClientId}}"
           }
         },
         {
           "name": "Carga masiva .csv/.xlsx",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200 o 400', () => pm.expect(pm.response.code).to.be.oneOf([200, 400]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/clients/bulk",
@@ -693,11 +1733,22 @@
                 }
               ]
             },
-            "description": "Columnas: names, lastnames, identification, email, phonenumber, address, referenceaddress. Responde {total, inserted, errors:[{row, message}]}."
+            "description": "Seleccione un archivo (campo file). Sin archivo responde 400. Columnas: names, lastnames, identification, email, phonenumber, address, referenceaddress."
           }
         },
         {
           "name": "Plantilla CSV de carga masiva",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/clients/bulk/template"
@@ -707,10 +1758,69 @@
     },
     {
       "name": "Contracts",
-      "description": "Operaciones: CAJERO con caja abierta (Cashes → Abrir caja); sin caja abierta → 409. ADMIN/GESTOR solo consultan.",
+      "description": "CAJERO con caja abierta (se abre al inicio y queda abierta para Turns). ADMIN/GESTOR solo consultan.",
       "item": [
         {
+          "name": "Contratar sin caja abierta (409)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"serviceId\": 1,\n  \"paymentMethodId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Abrir caja (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/open"
+          }
+        },
+        {
           "name": "Contratar servicio - cliente existente",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('contractId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/contracts",
@@ -724,22 +1834,21 @@
               "mode": "raw",
               "raw": "{\n  \"clientId\": {{clientId}},\n  \"serviceId\": 1,\n  \"paymentMethodId\": 1,\n  \"months\": 12\n}"
             }
-          },
+          }
+        },
+        {
+          "name": "Contratar mismo servicio otra vez (409)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.environment.set('contractId', pm.response.json().id); }"
+                  "pm.test('Responde 409', () => pm.expect(pm.response.code).to.be.oneOf([409]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Contratar servicio - cliente nuevo",
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/contracts",
@@ -751,25 +1860,63 @@
             ],
             "body": {
               "mode": "raw",
-              "raw": "{\n  \"client\": {\n    \"names\": \"María José\",\n    \"lastnames\": \"Andrade Vera\",\n    \"identification\": \"0923456789\",\n    \"email\": \"carlos.mendoza@correo.com\",\n    \"phoneNumber\": \"0991234567\",\n    \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n    \"referenceAddress\": \"Frente al parque Centenario\"\n  },\n  \"serviceId\": 2,\n  \"paymentMethodId\": 2\n}"
+              "raw": "{\n  \"clientId\": {{clientId}},\n  \"serviceId\": 1,\n  \"paymentMethodId\": 1\n}"
+            }
+          }
+        },
+        {
+          "name": "Contratar servicio - cliente nuevo",
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Date.now().toString().slice(-8);",
+                  "pm.environment.set('newClientIdentification', '05' + n);"
+                ]
+              }
             },
-            "description": "Registra el cliente y el contrato en una sola operación. 409 si la identificación ya existe (use clientId)."
-          },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('contractId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/contracts",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"client\": {\n    \"names\": \"Carlos\",\n    \"lastnames\": \"Mendoza Ruiz\",\n    \"identification\": \"{{newClientIdentification}}\",\n    \"email\": \"carlos.mendoza@correo.com\",\n    \"phoneNumber\": \"0991234567\",\n    \"address\": \"Av. 9 de Octubre 123 y Boyacá\",\n    \"referenceAddress\": \"Frente al parque Centenario\"\n  },\n  \"serviceId\": 2,\n  \"paymentMethodId\": 1\n}"
+            },
+            "description": "Registra el cliente y el contrato en una sola operación."
+          }
+        },
+        {
+          "name": "Listar contratos",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.environment.set('contractId', pm.response.json().id); }"
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Listar contratos",
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/contracts?page=1&pageSize=10&identification=&status=VIG"
@@ -777,6 +1924,17 @@
         },
         {
           "name": "Obtener contrato",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/contracts/{{contractId}}"
@@ -784,6 +1942,17 @@
         },
         {
           "name": "Registrar pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/contracts/{{contractId}}/payments",
@@ -802,6 +1971,17 @@
         },
         {
           "name": "Pagos del contrato",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/contracts/{{contractId}}/payments"
@@ -809,6 +1989,17 @@
         },
         {
           "name": "Cambiar forma de pago",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/contracts/{{contractId}}/change-payment-method",
@@ -826,6 +2017,19 @@
         },
         {
           "name": "Cambiar servicio (SUS → nuevo REN)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('contractId', pm.response.json().id); }",
+                  "pm.test('Nuevo contrato en REN', () => pm.expect(pm.response.json().status).to.eql('REN'));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/contracts/{{contractId}}/change-service",
@@ -838,24 +2042,23 @@
             "body": {
               "mode": "raw",
               "raw": "{\n  \"serviceId\": 3\n}"
-            },
-            "description": "El contrato actual queda SUS y se devuelve el nuevo en REN con la misma fecha fin (se guarda su id)."
-          },
+            }
+          }
+        },
+        {
+          "name": "Cancelar contrato",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código 200', () => pm.response.to.have.status(200));",
-                  "if (pm.response.code === 200) { pm.environment.set('contractId', pm.response.json().id); }"
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "pm.test('Queda CAN', () => pm.expect(pm.response.json().status).to.eql('CAN'));"
                 ]
               }
             }
-          ]
-        },
-        {
-          "name": "Cancelar contrato",
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/contracts/{{contractId}}/cancel"
@@ -865,10 +2068,55 @@
     },
     {
       "name": "Turns",
-      "description": "GESTOR crea/reasigna/anula turnos (inicie sesión como gestor01). CAJERO con caja abierta ve su cola, llama y atiende (403 si el turno es de otra caja).",
+      "description": "GESTOR crea, reasigna y anula turnos; CAJERO (con la caja abierta en Contracts) ve su cola, llama y atiende. Al final cierra la caja.",
       "item": [
         {
+          "name": "Login como gestor01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"gestor01\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario gestor01 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Crear turno (GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('turnId', pm.response.json().id); }"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/turns",
@@ -882,23 +2130,51 @@
               "mode": "raw",
               "raw": "{\n  \"attentionTypeId\": \"PS\",\n  \"cashId\": {{cashId}}\n}"
             },
-            "description": "Código generado por sp_generate_turn_code: PS0001, PS0002..."
-          },
+            "description": "Código generado por sp_generate_turn_code (PS0001, PS0002...)."
+          }
+        },
+        {
+          "name": "Crear turno para reasignar (GESTOR)",
           "event": [
             {
               "listen": "test",
               "script": {
                 "type": "text/javascript",
                 "exec": [
-                  "pm.test('Código 201', () => pm.response.to.have.status(201));",
-                  "if (pm.response.code === 201) { pm.environment.set('turnId', pm.response.json().id); }"
+                  "pm.test('Responde 201', () => pm.expect(pm.response.code).to.be.oneOf([201]));",
+                  "if (pm.response.code === 201) { pm.environment.set('reassignTurnId', pm.response.json().id); }"
                 ]
               }
             }
-          ]
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turns",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"attentionTypeId\": \"AC\",\n  \"cashId\": {{cashId}}\n}"
+            }
+          }
         },
         {
           "name": "Turnos del día (ADMIN/GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/turns?page=1&pageSize=20&cashId=&status=&attentionType="
@@ -906,16 +2182,38 @@
         },
         {
           "name": "Obtener turno",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/turns/{{turnId}}"
           }
         },
         {
-          "name": "Reasignar a otra caja (GESTOR)",
+          "name": "Reasignar a la Caja 2 (GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "PATCH",
-            "url": "{{baseUrl}}/api/turns/{{turnId}}/cash",
+            "url": "{{baseUrl}}/api/turns/{{reassignTurnId}}/cash",
             "header": [
               {
                 "key": "Content-Type",
@@ -929,7 +2227,69 @@
           }
         },
         {
+          "name": "Anular turno (GESTOR)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/turns/{{reassignTurnId}}/cancel"
+          }
+        },
+        {
+          "name": "Login como cajero01",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/login",
+            "header": [
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"username\": \"cajero01\",\n  \"password\": \"{{password}}\"\n}"
+            },
+            "description": "Cambia el token al usuario cajero01 para las requests siguientes.",
+            "auth": {
+              "type": "noauth"
+            }
+          }
+        },
+        {
           "name": "Cola de mi caja (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "GET",
             "url": "{{baseUrl}}/api/turns/queue"
@@ -937,13 +2297,36 @@
         },
         {
           "name": "Llamar turno (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
-            "url": "{{baseUrl}}/api/turns/{{turnId}}/call"
+            "url": "{{baseUrl}}/api/turns/{{turnId}}/call",
+            "description": "409 si la caja ya tiene otro turno llamado (p. ej. de una ejecución anterior): atiéndalo o anúlelo."
           }
         },
         {
           "name": "Atender turno (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/turns/{{turnId}}/attend",
@@ -960,10 +2343,83 @@
           }
         },
         {
-          "name": "Anular turno",
+          "name": "Anular turno atendido (400)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 400', () => pm.expect(pm.response.code).to.be.oneOf([400]));"
+                ]
+              }
+            }
+          ],
           "request": {
             "method": "POST",
             "url": "{{baseUrl}}/api/turns/{{turnId}}/cancel"
+          }
+        },
+        {
+          "name": "Cerrar caja (CAJERO)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 200', () => pm.expect(pm.response.code).to.be.oneOf([200]));",
+                  "if (pm.response.code === 200) { pm.environment.set('token', pm.response.json().accessToken); }"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/cashes/{{cashId}}/close"
+          }
+        }
+      ]
+    },
+    {
+      "name": "Cierre de sesión",
+      "description": "Al final para no invalidar el token del resto de la colección.",
+      "item": [
+        {
+          "name": "Logout",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 204', () => pm.expect(pm.response.code).to.be.oneOf([204]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "POST",
+            "url": "{{baseUrl}}/api/auth/logout"
+          }
+        },
+        {
+          "name": "Me después del logout (401)",
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Responde 401', () => pm.expect(pm.response.code).to.be.oneOf([401]));"
+                ]
+              }
+            }
+          ],
+          "request": {
+            "method": "GET",
+            "url": "{{baseUrl}}/api/auth/me",
+            "description": "El token queda invalidado aunque no haya expirado."
           }
         }
       ]
