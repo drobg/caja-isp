@@ -5,7 +5,7 @@ Registro que el agente actualiza al final de cada fase (skill `checkpoint`). La 
 ## Progreso por fase
 | Fase | Estado | Commit | Notas | Revisión (desarrollador) |
 |------|--------|--------|-------|--------------------------|
-| 01 Dominio y base de datos | hecho | | Solución DDD, dominio, EF Core 10 + migración InitialCreate (catálogos, menús, servicios, cajas), 3 SPs/función, Serilog, Swagger, ProblemDetails, `/api/health`. Se adelantó de la fase 02 el cifrado y el seed de usuarios | |
+| 01 Dominio y base de datos | hecho | 90864dd | Solución DDD, dominio, EF Core 10 + migración InitialCreate (catálogos, menús, servicios, cajas), 3 SPs/función, Serilog, Swagger, ProblemDetails, `/api/health`. Se adelantó de la fase 02 el cifrado y el seed de usuarios | Build fallaba por un using faltante (01b). Faltaban el cifrado y el seed de usuarios (01c). Verificado en BD: 21 tablas, migración aplicada, `sp_generate_turn_code` → AC0001, AC0002, PS0001 (en transacción con rollback), `fn_turns_attended_today` y `sp_dashboard_indicators` responden, 4 usuarios con correo/identificación cifrados y password BCrypt, claves fuera del código, SQL sin duplicar en la migración, sin secretos en el commit. Pendiente: `admin01` no cumple el mínimo de 8 caracteres; se renombra en la fase 02. |
 | 02 Seguridad y autenticación | parcial | | Ya hechos (en fase 01): AES-GCM + HMAC + BCrypt con claves desde configuración y seed de usuarios. Falta: JWT/JWE, login, bloqueo, `/me`, recuperar contraseña | |
 | 03 Usuarios y cajas | pendiente | | | |
 | 04 Clientes, turnos y contratos | pendiente | | | |
