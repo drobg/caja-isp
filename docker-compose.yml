@@ -1,4 +1,9 @@
-# Desarrollo: SQL Server + Mailpit (recuperación de contraseña). api y frontend se agregan en la fase 08.
+# Caja ISP: SQL Server + API (.NET 10) + frontend (Angular servido por nginx) + Mailpit.
+#   cp .env.example .env
+#   docker compose up --build
+# Frontend http://localhost:4200 · API/Swagger http://localhost:8080/swagger · Mailpit http://localhost:8025
+#
+# Desarrollo local sin contenerizar la app: docker compose up -d sqlserver mailpit
 services:
   sqlserver:
     image: mcr.microsoft.com/mssql/server:2022-latest
@@ -25,5 +30,63 @@ services:
       - "1025:1025"                        # SMTP
       - "${MAILPIT_UI_PORT:-8025}:8025"    # bandeja web http://localhost:8025
 
+  api:
+    build:
+      context: ./Backend
+    image: cajaisp-api
+    container_name: cajaisp-api
+    depends_on:
+      sqlserver:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Production}
+      ConnectionStrings__Default: "Server=sqlserver,1433;Database=${DB_NAME:-CajaIsp};User Id=sa;Password=${MSSQL_SA_PASSWORD:-CajaIsp_Dev2026!};TrustServerCertificate=True;Encrypt=False"
+      Database__ApplyMigrationsOnStartup: ${APPLY_MIGRATIONS_ON_STARTUP:-true}
+      Swagger__Enabled: ${SWAGGER_ENABLED:-true}
+      Cors__AllowedOrigins__0: ${CORS_ALLOWED_ORIGIN:-http://localhost:4200}
+      # Claves obligatorias: sin .env el arranque falla con un mensaje claro.
+      Encryption__Key: ${ENCRYPTION_KEY:?falta ENCRYPTION_KEY en .env (copie .env.example a .env)}
+      Encryption__HmacKey: ${ENCRYPTION_HMAC_KEY:?falta ENCRYPTION_HMAC_KEY en .env (copie .env.example a .env)}
+      Jwt__SigningKey: ${JWT_SIGNING_KEY:?falta JWT_SIGNING_KEY en .env (copie .env.example a .env)}
+      Jwt__EncryptionKey: ${JWT_ENCRYPTION_KEY:?falta JWT_ENCRYPTION_KEY en .env (copie .env.example a .env)}
+      Jwt__Issuer: ${JWT_ISSUER:-CajaIsp.Api}
+      Jwt__Audience: ${JWT_AUDIENCE:-CajaIsp.Frontend}
+      Jwt__ExpirationMinutes: ${JWT_EXPIRATION_MINUTES:-60}
+      Seed__Enabled: ${SEED_ENABLED:-true}
+      Seed__DefaultPassword: ${SEED_DEFAULT_PASSWORD:?falta SEED_DEFAULT_PASSWORD en .env (copie .env.example a .env)}
+      Smtp__Host: ${SMTP_HOST:-mailpit}
+      Smtp__Port: ${SMTP_PORT:-1025}
+      Smtp__From: ${SMTP_FROM:-no-reply@cajaisp.local}
+      Smtp__FromName: ${SMTP_FROM_NAME:-Caja ISP}
+      PasswordReset__FrontendUrl: ${PASSWORD_RESET_FRONTEND_URL:-http://localhost:4200}
+      PasswordReset__TokenMinutes: ${PASSWORD_RESET_TOKEN_MINUTES:-30}
+    ports:
+      - "${API_PORT:-8080}:8080"
+    volumes:
+      - api-logs:/app/logs                 # logs de Serilog (archivo rotativo diario)
+    healthcheck:
+      # La imagen aspnet no trae curl: GET /api/health con bash (/dev/tcp).
+      test: ["CMD-SHELL", "bash -c 'exec 3<>/dev/tcp/127.0.0.1/8080 && printf \"GET /api/health HTTP/1.1\\r\\nHost: localhost\\r\\nConnection: close\\r\\n\\r\\n\" >&3 && head -n 1 <&3 | grep -q \" 200 \"'"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+
+  frontend:
+    build:
+      context: ./Frontend
+    image: cajaisp-frontend
+    container_name: cajaisp-frontend
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      - "${FRONTEND_PORT:-4200}:80"
+    restart: unless-stopped
+
 volumes:
   sqlserver-data:
+  api-logs:

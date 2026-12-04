@@ -1,0 +1,13 @@
+**/bin/
+**/obj/
+**/logs/
+**/TestResults/
+**/*.user
+**/.vs/
+tests/
+Postman/
+README.md
+Dockerfile
+.dockerignore
+# Las claves de desarrollo no entran a la imagen: en Docker todo llega por variables de entorno.
+**/appsettings.Development.json

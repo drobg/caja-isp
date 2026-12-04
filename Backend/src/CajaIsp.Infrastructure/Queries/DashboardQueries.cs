@@ -36,10 +36,14 @@ public sealed class DashboardQueries(CajaIspDbContext db) : IDashboardQueries
     }
 }
 
-/// <summary>Fila cruda del result set de <c>sp_dashboard_indicators</c> (columnas category, indicator, value).</summary>
+/// <summary>
+/// Fila cruda del result set de <c>sp_dashboard_indicators</c> (columnas category, indicator, value).
+/// <c>Value</c> lleva la misma precisión que la columna del SP (<c>DECIMAL(18, 2)</c>); sin ella EF Core
+/// registra el warning "No store type was specified for the decimal property".
+/// </summary>
 internal sealed class IndicatorSqlRow
 {
     [Column("category")] public string Category { get; set; } = string.Empty;
     [Column("indicator")] public string Indicator { get; set; } = string.Empty;
-    [Column("value")] public decimal Value { get; set; }
+    [Column("value"), Precision(18, 2)] public decimal Value { get; set; }
 }

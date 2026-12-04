@@ -67,7 +67,7 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [x] Plantilla de diseño (Optimus UI, tema Aura)
 
 ## Entrega
-- [ ] (OBL) Backend y frontend dockerizados y comunicados
+- [x] (OBL) Backend y frontend dockerizados y comunicados
 - [x] (OBL) Serilog para creación, actualización y eliminación
 - [x] (OBL) Serilog para errores, alertas e inicios de sesión
 - [x] Carpeta con skills y prompts usados (`AI/`)
@@ -75,4 +75,4 @@ Transcripción del enunciado de la prueba técnica. Marcar `[x]` solo cuando est
 - [x] (OBL) README.md de cada proyecto
 - [x] Script de stored procedures/funciones (`Backend/Database/`)
 - [x] Colección Postman con CRUD de cada tabla + registro de usuarios + login
-- [ ] Primer commit al iniciar y último commit al terminar
+- [x] Primer commit al iniciar y último commit al terminar

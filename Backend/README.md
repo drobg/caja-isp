@@ -45,6 +45,12 @@ dotnet run --project Backend/src/CajaIsp.Api
 
 `appsettings.Development.json` ya trae la cadena de conexión al contenedor y claves **de desarrollo**. En otros entornos todo se pasa por variables de entorno (ver `.env.example`, que documenta cada una con su nombre `Seccion__Clave`).
 
+## Docker
+
+`Dockerfile` multi-etapa (contexto: esta carpeta): `sdk:10.0` restaura y publica, `aspnet:10.0` ejecuta como el usuario sin privilegios `app` en el puerto 8080. Los scripts de `Database/` se copian porque la migración los embebe; `appsettings.Development.json` no entra a la imagen (en el contenedor toda la configuración llega por variables de entorno).
+
+Se levanta junto con el resto desde la raíz con `docker compose up --build` (ver el [README principal](../README.md)). El servicio `api` espera a que SQL Server esté sano, aplica migraciones y seed al arrancar, expone `GET /api/health` como healthcheck y guarda los logs en el volumen `api-logs`.
+
 ### Comandos útiles
 
 ```bash
@@ -114,6 +120,22 @@ Scripts en [`Database/`](Database), ejecutados por la migración `InitialCreate`
 | `sp_dashboard_indicators(@from, @to)` | Indicadores del dashboard (usuarios, roles, cajas, periodo, por caja/cajero/gestor) |
 
 Las fechas se guardan en UTC; "hoy" se calcula en hora de Ecuador (UTC-5).
+
+### Script completo: `Database/CajaIsp_schema_seed.sql`
+
+Crea la base `CajaIsp` desde cero sin la API: todas las tablas, índices y llaves, catálogos (roles, estados, tipos de atención, formas de pago), menús por rol, servicios con equipos, cajas, los stored procedures/funciones y los 4 usuarios iniciales con sus cajas asignadas.
+
+```bash
+# Con el contenedor de SQL Server levantado (desde la raíz del repositorio)
+docker compose cp Backend/Database/CajaIsp_schema_seed.sql sqlserver:/tmp/
+docker compose exec sqlserver /opt/mssql-tools18/bin/sqlcmd -S localhost -U sa -P 'CajaIsp_Dev2026!' -C -i /tmp/CajaIsp_schema_seed.sql
+```
+
+- Es **idempotente**: registra la migración en `__EFMigrationsHistory`, así que la API arranca sin volver a aplicarla y el seeder no duplica usuarios.
+- La parte del esquema sale de `dotnet ef migrations script --idempotent` (no se edita a mano). EF deja los `CREATE OR ALTER PROCEDURE` dentro de `IF … BEGIN`, lo que no es T-SQL válido, así que en ese tramo van los mismos `Database/0*.sql`, cada uno en su propio lote. La sección de usuarios va al final.
+- Activa `QUOTED_IDENTIFIER` y `ANSI_NULLS` al inicio, porque sqlcmd los deja apagados y los índices únicos filtrados los necesitan.
+- Los correos e identificaciones de los usuarios están cifrados con las claves **de desarrollo** de `.env.example`. Con otras claves, omita esa sección y deje que la API cree los usuarios al arrancar.
+- El nombre no empieza con `0` a propósito: los `0*.sql` se embeben en la migración.
 
 ## Endpoints
 

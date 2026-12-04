@@ -5,7 +5,7 @@ Aplicación Angular 22 (**NgModules**, carga diferida por módulo, zoneless) con
 
 ## Requisitos
 - Node 24 y npm 11.
-- La API corriendo en `http://localhost:8080` (ver `../Backend/README.md` o `docker compose up -d sqlserver api mailpit`).
+- La API corriendo en `http://localhost:8080` (ver `../Backend/README.md` o, desde la raíz, `docker compose up -d --build api`).
 
 ## Ejecutar en desarrollo
 ```bash
@@ -16,6 +16,16 @@ npx ng serve        # http://localhost:4200
 En Docker, nginx hace lo mismo hacia el contenedor `api`.
 
 Build de producción: `npx ng build` (salida en `dist/caja-isp/browser`).
+
+## Docker
+`Dockerfile` multi-etapa (contexto: esta carpeta): `node:24-alpine` instala con `npm ci` y compila en
+modo producción; `nginx:1.28-alpine` sirve el resultado con [`nginx.conf`](nginx.conf):
+- proxy de `/api/` al servicio `api:8080` (mismo origen, sin CORS), con el DNS de Docker resuelto en cada petición;
+- rutas de la SPA (`/login`, `/reset-password?token=...`, etc.) → `index.html` sin caché; archivos con hash con caché larga;
+- `client_max_body_size 6m` para las cargas masivas (la API acepta hasta 5 MB), gzip y cabeceras de seguridad básicas.
+
+Se levanta con todo el sistema desde la raíz: `docker compose up --build` → http://localhost:4200
+(ver el [README principal](../README.md)).
 
 ## Usuarios de prueba
 | Usuario | Rol | Contraseña |
