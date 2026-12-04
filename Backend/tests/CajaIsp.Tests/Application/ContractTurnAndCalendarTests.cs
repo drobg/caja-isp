@@ -7,7 +7,8 @@ using CajaIsp.Domain.Entities;
 
 namespace CajaIsp.Tests.Application;
 
-public class Phase04RulesTests
+/// <summary>Contratos (alta, pagos, sustitución, validación del alta), ciclo de vida del turno y día de negocio en hora de Ecuador.</summary>
+public class ContractTurnAndCalendarTests
 {
     private static Client NewClient() => Client.Create("Ana", "Pérez", "0912345678", "ana@correo.com", "0991234567",
         "Av. 9 de Octubre 123 y Boyacá", "Frente al parque Centenario");

@@ -6,7 +6,8 @@ using CajaIsp.Domain.Entities;
 
 namespace CajaIsp.Tests.Application;
 
-public class Phase05RulesTests
+/// <summary>Servicios y sus equipos (reemplazo, duplicados, baja) e indicadores del dashboard (rango de fechas y agrupación).</summary>
+public class ServiceDevicesAndDashboardTests
 {
     [Fact]
     public void Reemplazar_equipos_conserva_los_existentes_da_de_baja_los_quitados_y_agrega_los_nuevos()
